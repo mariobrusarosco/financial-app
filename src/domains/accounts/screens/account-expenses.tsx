@@ -29,6 +29,8 @@ export const AccountExpensesScreen = ({ slug }: AccountExpensesScreenProps) => {
     sort_order: search.sort_order ?? DEFAULT_SORT_ORDER,
     date_from: search.from,
     date_to: search.to,
+    // Same card rows as the charts above
+    card_date_basis: 'competence',
   };
 
   const handleParamsChange = (nextParams: I_AccountTransactionsParams) => {

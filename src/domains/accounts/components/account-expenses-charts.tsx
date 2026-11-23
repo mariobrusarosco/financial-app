@@ -89,7 +89,7 @@ const SpendingOverTime = ({ charts, currency }: ChartProps) => {
   return (
     <ChartCard
       title={charts.grouping === 'day' ? 'Spending by day' : 'Spending by month'}
-      description="Credit card purchases included. Ignored transactions are left out."
+      description="Card purchases count in their invoice month (competência), as on the Overview. Ignored transactions are left out."
       aside={
         <div className="text-right">
           <p className="financial-value text-lg font-semibold text-foreground">
@@ -101,7 +101,8 @@ const SpendingOverTime = ({ charts, currency }: ChartProps) => {
         </div>
       }
     >
-      <ChartContainer config={chartConfig} className="aspect-auto min-h-56 w-full flex-1">
+      {/* Recharts draws nothing at zero height: the box needs a fixed height, a min-height isn't enough */}
+      <ChartContainer config={chartConfig} className="aspect-auto h-56 w-full">
         <BarChart accessibilityLayer data={charts.buckets} margin={{ top: 20, right: 4 }}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} />

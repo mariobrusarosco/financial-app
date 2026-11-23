@@ -109,8 +109,9 @@ const addToBuckets = (
   const bucketsByKey = new Map(buckets.map(bucket => [bucket.key, bucket]));
 
   expenses.forEach(expense => {
-    // Dates come as "2026-09-28T00:00:00"; the key is the start of that text
-    const bucket = bucketsByKey.get(expense.date.slice(0, keyLength));
+    const bucket = bucketKeysOf(expense, keyLength)
+      .map(key => bucketsByKey.get(key))
+      .find(Boolean);
     if (!bucket) return;
 
     bucket.total += amountOf(expense);
@@ -119,6 +120,23 @@ const addToBuckets = (
 
   return buckets;
 };
+
+// Card purchases are in the range by their invoice month (competência), as on the Overview.
+// By month they sit in that month. By day they keep their purchase day, or, when it falls
+// before the range (installments posted earlier), the first day of their invoice month.
+// Dates come as "2026-09-28T00:00:00"; a key is the start of that text.
+const bucketKeysOf = (expense: I_TransactionResponse, keyLength: number) => {
+  if (!expense.credit_card_id) return [expense.date.slice(0, keyLength)];
+
+  const invoiceMonth = invoiceMonthOf(expense).slice(0, keyLength);
+  return keyLength === MONTH_KEY_LENGTH
+    ? [invoiceMonth]
+    : [expense.date.slice(0, keyLength), invoiceMonth];
+};
+
+// "2026-11-01"; without a competência the API falls back to the purchase month
+const invoiceMonthOf = (expense: I_TransactionResponse) =>
+  expense.competence_month ?? `${expense.date.slice(0, MONTH_KEY_LENGTH)}-01`;
 
 // A transaction with two tags counts in both, so the tag totals don't add up to the total
 const rankExpensesByTag = (expenses: I_TransactionResponse[]) => {

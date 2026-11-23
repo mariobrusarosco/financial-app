@@ -127,6 +127,8 @@ export interface I_AccountTransactionsParams {
   sort_by?: 'date' | 'amount' | 'created_at';
   sort_order?: 'asc' | 'desc';
   include_credit_cards?: boolean;
+  // competence: card rows match the range by invoice month, as the account Overview counts them
+  card_date_basis?: 'transaction' | 'competence';
   subscription_id?: string;
 }
 
