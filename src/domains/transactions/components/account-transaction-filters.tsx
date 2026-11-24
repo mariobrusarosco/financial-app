@@ -14,7 +14,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/domains/ui-system/components/collapsible';
-import { ChevronDown, Filter, X } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown, Filter, X } from 'lucide-react';
+import { Button } from '@/domains/ui-system/components/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/domains/ui-system/components/popover';
+import { cn } from '@/domains/ui-system/utils';
+import { useAccount } from '@/domains/accounts/hooks/use-account';
+import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
 import { useDebouncedControlledValue } from '@/domains/global/hooks/use-debounced-controlled-value';
 import type { I_AccountTransactionsParams } from '@/domains/transactions/types/types-and-interfaces';
 import { TagSelector } from '@/domains/tags/components/tag-selector';
@@ -23,12 +28,15 @@ interface AccountTransactionFiltersProps {
   params: I_AccountTransactionsParams;
   onParamsChange: (params: I_AccountTransactionsParams) => void;
   showMovementTypeFilter?: boolean;
+  // Only the account transactions endpoint filters by source and by "no tag"
+  accountId?: string;
 }
 
 export const AccountTransactionFilters = ({
   params,
   onParamsChange,
   showMovementTypeFilter = true,
+  accountId,
 }: AccountTransactionFiltersProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -66,6 +74,8 @@ export const AccountTransactionFilters = ({
       Boolean(
         params.description_contains ||
           (params.tag_ids?.length ?? 0) > 0 ||
+          params.has_tags !== undefined ||
+          (params.source_ids?.length ?? 0) > 0 ||
           params.amount_min !== undefined ||
           params.amount_max !== undefined ||
           params.is_paid !== undefined ||
@@ -103,7 +113,25 @@ export const AccountTransactionFilters = ({
             <TagFilter
               value={params.tag_ids ?? []}
               onChange={value => updateParam('tag_ids', value.length > 0 ? value : undefined)}
+              untagged={accountId ? params.has_tags === false : undefined}
+              onUntaggedChange={untagged =>
+                // "No tag" and specific tags can't both match, so one clears the other
+                onParamsChange({
+                  ...params,
+                  tag_ids: undefined,
+                  has_tags: untagged ? false : undefined,
+                  page: 1,
+                })
+              }
             />
+
+            {accountId && (
+              <SourceFilter
+                accountId={accountId}
+                value={params.source_ids ?? []}
+                onChange={value => updateParam('source_ids', value.length > 0 ? value : undefined)}
+              />
+            )}
 
             {showMovementTypeFilter && (
               <TypeFilter
@@ -174,19 +202,42 @@ const SearchFilter = ({
 const TagFilter = ({
   value,
   onChange,
+  untagged,
+  onUntaggedChange,
 }: {
   value: string[];
   onChange: (value: string[]) => void;
+  // undefined hides the "No tag" option
+  untagged?: boolean;
+  onUntaggedChange: (untagged: boolean) => void;
 }) => {
   return (
     <div data-ui="tag-filter" className="flex min-w-0 flex-col justify-between gap-2">
-      <Label className="text-sm font-medium">Tags</Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-sm font-medium">Tags</Label>
+        {untagged !== undefined && (
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="filter-untagged"
+              checked={untagged}
+              onCheckedChange={checked => onUntaggedChange(checked === true)}
+            />
+            <label htmlFor="filter-untagged" className="text-xs font-medium leading-none">
+              No tag
+            </label>
+          </div>
+        )}
+      </div>
       <div className="flex items-center gap-2">
         <TagSelector
           value={value}
-          onValueChange={onChange}
-          placeholder="Filter by tags"
+          onValueChange={tagIds => {
+            if (untagged) onUntaggedChange(false);
+            onChange(tagIds);
+          }}
+          placeholder={untagged ? 'Only transactions without tags' : 'Filter by tags'}
           className="w-full bg-card"
+          disabled={untagged}
         />
         {value.length > 0 && (
           <button
@@ -201,6 +252,73 @@ const TagFilter = ({
     </div>
   );
 };
+
+// The account's own rows, then each active linked card (the API leaves inactive cards out)
+const SourceFilter = ({
+  accountId,
+  value,
+  onChange,
+}: {
+  accountId: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const { data: account } = useAccount(accountId);
+  const { data: creditCards } = useCreditCards(accountId);
+
+  const sources = [
+    ...(account ? [{ id: account.id, name: account.name }] : []),
+    ...(creditCards?.data ?? []).filter(byActiveCard).map(toSource),
+  ];
+  const selectedNames = sources.filter(source => value.includes(source.id)).map(toName);
+
+  const toggleSource = (sourceId: string, checked: boolean) =>
+    onChange(checked ? [...value, sourceId] : value.filter(id => id !== sourceId));
+
+  return (
+    <div data-ui="source-filter" className="flex min-w-0 flex-col justify-between gap-2">
+      <Label className="text-sm font-medium">Account or card</Label>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={isOpen}
+            className="h-auto min-h-10 w-full justify-between bg-card px-3 py-2 font-normal"
+          >
+            <span className={cn('truncate', selectedNames.length === 0 && 'text-muted-foreground')}>
+              {selectedNames.length > 0 ? selectedNames.join(', ') : 'All accounts and cards'}
+            </span>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[min(92vw,18rem)] p-2" align="start">
+          <ul className="space-y-1">
+            {sources.map(source => (
+              <li key={source.id}>
+                <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                  <Checkbox
+                    checked={value.includes(source.id)}
+                    onCheckedChange={checked => toggleSource(source.id, checked === true)}
+                  />
+                  {source.name}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+};
+
+const byActiveCard = (creditCard: { is_active: boolean }) => creditCard.is_active;
+
+const toSource = ({ id, name }: { id: string; name: string }) => ({ id, name });
+
+const toName = ({ name }: { name: string }) => name;
 
 const TypeFilter = ({
   value,

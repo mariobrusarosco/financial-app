@@ -8,6 +8,8 @@ const accountOverviewSearchSchema = z.object({
   amount_min: z.number().optional(),
   amount_max: z.number().optional(),
   tag_ids: z.array(z.string()).optional(),
+  has_tags: z.boolean().optional(),
+  source_ids: z.array(z.string()).optional(),
   description_contains: z.string().optional(),
   movement_type: z.enum(['expense', 'income', 'investment', 'transfer']).optional(),
   is_paid: z.boolean().optional(),

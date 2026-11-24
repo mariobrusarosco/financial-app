@@ -119,6 +119,10 @@ export interface I_AccountTransactionsParams {
   tag_ids?: string[];
   tag_match?: 'all' | 'any';
   exclude_tag_ids?: string[];
+  // GET /accounts/:id/transactions only. false: untagged transactions only
+  has_tags?: boolean;
+  // GET /accounts/:id/transactions only. The account's id stands for its own rows; card ids for theirs
+  source_ids?: string[];
   description_contains?: string;
   movement_type?: T_TransactionType;
   is_paid?: boolean;

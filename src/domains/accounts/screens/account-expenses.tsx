@@ -22,6 +22,8 @@ export const AccountExpensesScreen = ({ slug }: AccountExpensesScreenProps) => {
     amount_min: search.amount_min,
     amount_max: search.amount_max,
     tag_ids: search.tag_ids,
+    has_tags: search.has_tags,
+    source_ids: search.source_ids,
     description_contains: search.description_contains,
     movement_type: 'expense',
     is_paid: search.is_paid,
@@ -42,6 +44,8 @@ export const AccountExpensesScreen = ({ slug }: AccountExpensesScreenProps) => {
         amount_min: nextParams.amount_min,
         amount_max: nextParams.amount_max,
         tag_ids: nextParams.tag_ids,
+        has_tags: nextParams.has_tags,
+        source_ids: nextParams.source_ids,
         description_contains: nextParams.description_contains,
         is_paid: nextParams.is_paid,
         sort_by: nextParams.sort_by,
@@ -80,6 +84,7 @@ export const AccountExpensesScreen = ({ slug }: AccountExpensesScreenProps) => {
         <AccountTransactionsList
           params={params}
           onParamsChange={handleParamsChange}
+          accountId={slug}
           query={query}
           showMovementTypeFilter={false}
         />
