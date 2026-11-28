@@ -1,0 +1,335 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --brand: #c44b4a;
+        --brand-soft: #ef8a88;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #140f11;
+        font-family: 'Outfit', system-ui, sans-serif;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        perspective: 2200px;
+        background:
+          radial-gradient(1100px 700px at 25% 15%, #4a1d23 0%, transparent 62%),
+          radial-gradient(900px 650px at 85% 95%, #33161b 0%, transparent 60%),
+          linear-gradient(160deg, #1b1315 0%, #120d0f 100%);
+      }
+      .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(90px);
+        opacity: 0.55;
+      }
+      #blob1 {
+        width: 620px;
+        height: 620px;
+        background: #7a2a2f;
+      }
+      #blob2 {
+        width: 520px;
+        height: 520px;
+        background: #4a2140;
+      }
+
+      #camera {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        transform-style: preserve-3d;
+      }
+      #frame {
+        position: absolute;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 50px 120px rgba(0, 0, 0, 0.55),
+          0 0 0 1px rgba(255, 255, 255, 0.08);
+        transform-origin: 50% 60%;
+      }
+      #chrome {
+        height: 44px;
+        background: #f4f1ef;
+        border-bottom: 1px solid #e6e0dc;
+        display: flex;
+        align-items: center;
+        padding: 0 18px;
+        gap: 8px;
+      }
+      .dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+      }
+      #url {
+        margin-left: 150px;
+        flex: 0 0 520px;
+        height: 28px;
+        border-radius: 8px;
+        background: #fff;
+        border: 1px solid #e6e0dc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
+        color: #6b6264;
+      }
+      #screen {
+        position: relative;
+        overflow: hidden;
+      }
+      #screen img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      #spot {
+        position: absolute;
+        border-radius: 14px;
+        box-shadow: 0 0 0 4000px rgba(20, 12, 14, 0.5);
+      }
+      #spot::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: 16px;
+        border: 2.5px solid var(--brand);
+        box-shadow: 0 0 24px rgba(196, 75, 74, 0.55);
+      }
+      #wipe {
+        position: absolute;
+      }
+      .ripple {
+        position: absolute;
+        border-radius: 50%;
+        border: 3px solid var(--brand);
+        background: rgba(196, 75, 74, 0.18);
+        transform: translate(-50%, -50%);
+      }
+      #cursor {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        transform-origin: 3px 3px;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+      }
+
+      #callout {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        white-space: nowrap;
+        transform-origin: left center;
+      }
+      #callout .pill {
+        background: var(--brand);
+        color: #fff;
+        font-size: 22px;
+        font-weight: 600;
+        padding: 10px 18px;
+        border-radius: 999px;
+        box-shadow: 0 10px 30px rgba(196, 75, 74, 0.45);
+      }
+
+      #caption {
+        position: absolute;
+        bottom: 84px;
+        max-width: 860px;
+        padding: 20px 30px 22px 28px;
+        border-radius: 18px;
+        background: rgba(22, 14, 16, 0.84);
+        backdrop-filter: blur(14px);
+        color: #fff;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        gap: 18px;
+        align-items: stretch;
+      }
+      #caption .bar {
+        flex: 0 0 5px;
+        border-radius: 3px;
+        background: var(--brand);
+      }
+      #caption .step {
+        font-size: 15px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brand-soft);
+        font-weight: 500;
+      }
+      #caption .title {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+        margin-top: 4px;
+      }
+      #caption .sub {
+        font-size: 21px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-top: 4px;
+        font-weight: 300;
+      }
+
+      .card {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        text-align: center;
+      }
+      .kicker {
+        font-size: 20px;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: var(--brand-soft);
+        font-weight: 500;
+      }
+      .big {
+        font-size: 128px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+        margin-top: 18px;
+      }
+      .big span {
+        display: inline-block;
+      }
+      .rule {
+        height: 4px;
+        background: var(--brand);
+        border-radius: 2px;
+        margin-top: 30px;
+      }
+      .lead {
+        font-size: 32px;
+        font-weight: 300;
+        color: rgba(255, 255, 255, 0.78);
+        margin-top: 26px;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: var(--brand);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        font-weight: 700;
+        color: #fff;
+        box-shadow: 0 16px 40px rgba(196, 75, 74, 0.5);
+        margin-bottom: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div class="blob" id="blob1"></div>
+      <div class="blob" id="blob2"></div>
+
+      <div id="camera">
+        <div id="frame">
+          <div id="chrome">
+            <div class="dot" style="background: #ff5f57"></div>
+            <div class="dot" style="background: #febc2e"></div>
+            <div class="dot" style="background: #28c840"></div>
+            <div id="url">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8a8183" stroke-width="2.4">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span id="urlText"></span>
+            </div>
+          </div>
+          <div id="screen">
+            <div id="shots"></div>
+            <div id="wipe"></div>
+            <div id="spot"></div>
+            <div id="callout">
+              <svg width="90" height="40">
+                <path
+                  d="M88 20 C 60 20, 40 36, 4 30"
+                  fill="none"
+                  stroke="var(--brand)"
+                  stroke-width="3.5"
+                  stroke-linecap="round"
+                />
+                <circle cx="4" cy="30" r="6" fill="var(--brand)" />
+              </svg>
+              <div class="pill" id="calloutText"></div>
+            </div>
+            <div class="ripple" id="r1"></div>
+            <div class="ripple" id="r2"></div>
+            <svg id="cursor" viewBox="0 0 30 30">
+              <path
+                d="M3 2 L3 24 L9 18.5 L13 27 L17 25.2 L13.2 17 L21.5 17 Z"
+                fill="#fff"
+                stroke="#1b1315"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="caption">
+        <div class="bar"></div>
+        <div>
+          <div class="step" id="capStep"></div>
+          <div class="title" id="capTitle"></div>
+          <div class="sub" id="capSub"></div>
+        </div>
+      </div>
+
+      <div class="card" id="titleCard">
+        <div class="kicker" id="tKicker"></div>
+        <div class="big" id="tBig"></div>
+        <div class="rule" id="tRule"></div>
+        <div class="lead" id="tLead"></div>
+      </div>
+
+      <div class="card" id="endCard">
+        <div class="logo" id="eLogo"></div>
+        <div class="big" id="eBig" style="font-size: 96px"></div>
+        <div class="lead" id="eLead"></div>
+      </div>
+    </div>
+
+    <script src="engine.js"></script>
+  </body>
+</html>
