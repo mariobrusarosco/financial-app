@@ -9,6 +9,7 @@ import type {
   I_CashflowViewsResponse,
   I_CashflowViewSummaryResponse,
   I_CashflowViewUpdatePayload,
+  T_CashflowViewLine,
 } from '@/domains/cashflow/types/index';
 
 const CASHFLOW_VIEWS_PATH = '/cashflow/views';
@@ -50,18 +51,15 @@ export const cashflowViewsApi = {
     return response.data;
   },
 
-  // `groupId: null` lists the expenses that aren't in any group of the view
-  getGroupTransactions: async (
+  getLineTransactions: async (
     viewId: string,
-    groupId: string | null,
+    line: T_CashflowViewLine,
     params: I_CashflowViewGroupTransactionsParams
   ): Promise<I_CashflowViewGroupTransactionsResponse> => {
-    const path = groupId
-      ? `${CASHFLOW_VIEWS_PATH}/${viewId}/groups/${groupId}/transactions`
-      : `${CASHFLOW_VIEWS_PATH}/${viewId}/ungrouped/transactions`;
-    const response = await apiClient.get<I_CashflowViewGroupTransactionsResponse>(path, {
-      params,
-    });
+    const response = await apiClient.get<I_CashflowViewGroupTransactionsResponse>(
+      lineTransactionsPath(viewId, line),
+      { params }
+    );
     return response.data;
   },
 
@@ -75,4 +73,18 @@ export const cashflowViewsApi = {
     );
     return response.data;
   },
+};
+
+const lineTransactionsPath = (viewId: string, line: T_CashflowViewLine) => {
+  const viewPath = `${CASHFLOW_VIEWS_PATH}/${viewId}`;
+  switch (line.kind) {
+    case 'group':
+      return `${viewPath}/groups/${line.groupId}/transactions`;
+    case 'tag':
+      return `${viewPath}/groups/${line.groupId}/tags/${line.tagId}/transactions`;
+    case 'other':
+      return `${viewPath}/groups/${line.groupId}/other/transactions`;
+    case 'ungrouped':
+      return `${viewPath}/ungrouped/transactions`;
+  }
 };

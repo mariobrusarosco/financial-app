@@ -23,16 +23,17 @@ export interface I_CashflowSummary {
   monthly_data: I_MonthlyCashflow[];
 }
 
-// Cashflow views: view → groups → tags, or view → groups → sub-groups → tags
+// Cashflow views: view → groups, nested up to 10 levels. A group has tags, groups inside
+// it, or both. A group with tags narrows what its parent holds; one without tags (a folder)
+// holds what its groups hold
 export type T_CashflowViewGroupMatch = 'any' | 'all';
 
 export interface I_CashflowViewGroupResponse {
   id: string;
   name: string;
-  // How a group holding tags matches expenses; null on a group holding sub-groups
+  // How a group with tags matches expenses; null on a group without tags (a folder)
   match: T_CashflowViewGroupMatch | null;
   tag_ids: string[];
-  // Always [] on a sub-group
   groups: I_CashflowViewGroupResponse[];
 }
 
@@ -47,7 +48,7 @@ export interface I_CashflowViewResponse {
 
 export type I_CashflowViewsResponse = I_CashflowViewResponse[];
 
-// A group sends either tags (with `match`) or sub-groups, never both
+// `match` is null when the group has no tags
 export interface I_CashflowViewGroupPayload {
   name: string;
   match: T_CashflowViewGroupMatch | null;
@@ -70,20 +71,41 @@ export interface I_CashflowViewReportParams {
   movement_type?: 'expense' | 'income' | 'investment' | 'transfer';
 }
 
-export interface I_CashflowViewGroupSummaryResponse {
-  group_id: string;
-  // Decimal string, e.g. "1240.00". A parent counts each expense once, so its total can be
-  // less than the sum of its sub-groups
+export interface I_CashflowViewTotalsResponse {
+  // Decimal string, e.g. "1240.00"
   total: string;
   count: number;
+}
+
+export interface I_CashflowViewTagTotalsResponse extends I_CashflowViewTotalsResponse {
+  tag_id: string;
+}
+
+export interface I_CashflowViewGroupSummaryResponse extends I_CashflowViewTotalsResponse {
+  group_id: string;
+  // Expenses the group holds that none of its groups do. Only on groups with tags and
+  // groups; null otherwise
+  other: I_CashflowViewTotalsResponse | null;
+  // One line per tag, in the group's tag order, on groups that match "any" of two or more tags
+  // and have no groups inside; empty otherwise. An expense with two of the group's tags is in
+  // both lines, so they can add up to more than the group
+  tags: I_CashflowViewTagTotalsResponse[];
+  // A group counts each expense once, so its total can be less than the sum of its groups
   groups: I_CashflowViewGroupSummaryResponse[];
 }
 
 export interface I_CashflowViewSummaryResponse {
   groups: I_CashflowViewGroupSummaryResponse[];
-  // Expenses that match none of the view's groups. Not "total minus groups": groups can overlap
-  ungrouped: { total: string; count: number };
+  // Expenses in none of the top-level groups. Not "total minus groups": groups can overlap
+  ungrouped: I_CashflowViewTotalsResponse;
 }
+
+// A line of a view that expands into its expenses
+export type T_CashflowViewLine =
+  | { kind: 'group'; groupId: string }
+  | { kind: 'tag'; groupId: string; tagId: string }
+  | { kind: 'other'; groupId: string }
+  | { kind: 'ungrouped' };
 
 export interface I_CashflowViewGroupTransactionsParams extends I_CashflowViewReportParams {
   page?: number;
@@ -91,7 +113,7 @@ export interface I_CashflowViewGroupTransactionsParams extends I_CashflowViewRep
   per_page?: number;
 }
 
-// Compact transaction behind a group's total
+// Compact transaction behind a line's total
 export interface I_CashflowViewGroupTransactionResponse {
   id: string;
   date: string;
@@ -118,6 +140,7 @@ export interface I_CashflowViewOverlapResponse {
   description: string;
   amount: string;
   date: string;
+  // Where the expense lands: groups without groups, or a group's "Other" (the group's id)
   group_ids: string[];
 }
 

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/domains/ui-system/components/button';
 import {
   Dialog,
@@ -13,28 +13,32 @@ import {
 import { Input } from '@/domains/ui-system/components/input';
 import { Label } from '@/domains/ui-system/components/label';
 import { cn } from '@/domains/ui-system/utils';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
 import { useTags } from '@/domains/tags/hooks/use-tags';
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
 import { useCashflowViews } from '@/domains/cashflow/hooks/use-cashflow-views';
 import type {
-  I_CashflowViewGroupPayload,
-  I_CashflowViewGroupResponse,
   I_CashflowViewResponse,
   I_CashflowViewUpdatePayload,
-  T_CashflowViewGroupMatch,
 } from '@/domains/cashflow/types/index';
+import {
+  canMoveGroupTo,
+  createDraftGroup,
+  findDraftGroupChain,
+  getGroupProblem,
+  haveSameGroups,
+  listDraftGroups,
+  moveGroupTo,
+  replaceDraftGroup,
+  toGroupInputId,
+  toGroupsPayload,
+} from '@/domains/cashflow/utils/cashflow-view-drafts';
+import type { I_DraftGroup, T_DropPosition } from '@/domains/cashflow/utils/cashflow-view-drafts';
+import { CashflowViewGroupDetails } from './cashflow-view-group-details';
+import { CashflowViewGroupTree } from './cashflow-view-group-tree';
 
-interface I_DraftGroup {
-  // Stable React key while editing; groups are sent to the API as a full tree
-  key: string;
-  name: string;
-  // Used while the group holds tags; kept when it holds sub-groups, in case they're all removed
-  match: T_CashflowViewGroupMatch;
-  tag_ids: string[];
-  // Non-empty when the group holds sub-groups instead of tags. Always [] on a sub-group
-  groups: I_DraftGroup[];
-}
+const VIEW_NAME_INPUT_ID = 'cashflow-view-name';
+
+// Small screens show one pane at a time: the tree, or the selected group's details
+type T_SmallScreenPane = 'tree' | 'details';
 
 interface CashflowViewDialogProps {
   open: boolean;
@@ -44,6 +48,11 @@ interface CashflowViewDialogProps {
   onSaved?: (view: I_CashflowViewResponse) => void;
 }
 
+/**
+ * Creates or edits a view: its groups as a tree of names on the left, and everything about the
+ * selected group on the right (name, tags, what it shows, where it sits). Save stays available
+ * and takes the user to what's missing instead of turning grey.
+ */
 export const CashflowViewDialog = ({
   open,
   onOpenChange,
@@ -53,6 +62,12 @@ export const CashflowViewDialog = ({
   const isEditing = Boolean(view);
   const [name, setName] = useState('');
   const [groups, setGroups] = useState<I_DraftGroup[]>([]);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [smallScreenPane, setSmallScreenPane] = useState<T_SmallScreenPane>('tree');
+  // Problems are pointed out only once Save was tried
+  const [hasTriedSaving, setHasTriedSaving] = useState(false);
+  // A group whose name field takes the focus once it's rendered in the details panel
+  const groupToFocusRef = useRef<string | null>(null);
   const { mutations } = useCashflowViews();
   // Includes inactive tags, so groups that still use one can show its name
   const {
@@ -63,46 +78,77 @@ export const CashflowViewDialog = ({
   useEffect(
     function ResetFormWhenOpened() {
       if (!open) return;
+      const initialGroups = view ? view.groups.map(createDraftGroup) : [createDraftGroup()];
       setName(view?.name ?? '');
-      setGroups(view ? view.groups.map(createDraftGroup) : [createDraftGroup()]);
+      setGroups(initialGroups);
+      setSelectedKey(initialGroups[0]?.key ?? null);
+      setSmallScreenPane('tree');
+      setHasTriedSaving(false);
     },
     [open, view]
   );
 
+  useEffect(function FocusRequestedGroup() {
+    const key = groupToFocusRef.current;
+    if (!key) return;
+    const input = document.getElementById(toGroupInputId(key));
+    if (!input) return;
+    groupToFocusRef.current = null;
+    input.focus();
+  });
+
+  const selectedChain = selectedKey ? findDraftGroupChain(groups, selectedKey) : null;
+  const selectedGroup = selectedChain?.[selectedChain.length - 1];
+  const selectedAncestors = selectedChain?.slice(0, -1) ?? [];
+  const selectedParent = selectedAncestors[selectedAncestors.length - 1];
+
+  const showGroup = (key: string, { focusName = false } = {}) => {
+    setSelectedKey(key);
+    setSmallScreenPane('details');
+    if (focusName) groupToFocusRef.current = key;
+  };
   const updateGroup = (key: string, changes: Partial<I_DraftGroup>) =>
     setGroups(current => replaceDraftGroup(current, key, group => ({ ...group, ...changes })));
-  const removeGroup = (key: string) =>
-    setGroups(current => replaceDraftGroup(current, key, () => null));
-  // The first sub-group takes over the group's tags, so nothing is lost
-  const addSubGroup = (key: string) =>
+  const addGroup = () => {
+    const group = createDraftGroup();
+    setGroups(current => [...current, group]);
+    showGroup(group.key, { focusName: true });
+  };
+  // The parent keeps its tags: the new group narrows them down
+  const addGroupInside = (parentKey: string) => {
+    const group = createDraftGroup();
     setGroups(current =>
-      replaceDraftGroup(current, key, group =>
-        group.groups.length === 0
-          ? {
-              ...group,
-              tag_ids: [],
-              groups: [createDraftGroup({ match: group.match, tag_ids: group.tag_ids })],
-            }
-          : { ...group, groups: [...group.groups, createDraftGroup()] }
-      )
+      replaceDraftGroup(current, parentKey, parent => ({
+        ...parent,
+        groups: [...parent.groups, group],
+      }))
     );
-  const findTags = (tagIds: string[]) =>
-    tagIds
-      .map(tagId => tagsQuery.data?.find(tag => tag.id === tagId))
-      .filter((tag): tag is I_Tag => Boolean(tag));
+    showGroup(group.key, { focusName: true });
+  };
+  const moveGroup = (key: string, targetKey: string, position: T_DropPosition) =>
+    setGroups(current => moveGroupTo(current, key, targetKey, position));
+  // The next group to edit is the one below it, else the one above, else its parent
+  const deleteGroup = (key: string, siblings: I_DraftGroup[], parent?: I_DraftGroup) => {
+    const index = siblings.findIndex(sibling => sibling.key === key);
+    const nextSelected = siblings[index + 1] ?? siblings[index - 1] ?? parent ?? null;
+    setGroups(current => replaceDraftGroup(current, key, () => null));
+    setSelectedKey(nextSelected?.key ?? null);
+    if (!nextSelected) setSmallScreenPane('tree');
+  };
 
   const trimmedName = name.trim();
-  // Deactivated tags still count in existing views, but the API rejects saving groups with them
-  const getInactiveTags = (group: I_DraftGroup) =>
-    findTags(group.tag_ids).filter(tag => !tag.is_active);
+  const isViewNameMissing = hasTriedSaving && trimmedName.length === 0;
+  const isInactiveTag = (tagId: string) =>
+    tagsQuery.data?.find(tag => tag.id === tagId)?.is_active === false;
   const willSendGroups = !view || !haveSameGroups(toGroupsPayload(groups), view.groups);
-  const hasBlockingInactiveTags =
-    willSendGroups && listTagGroups(groups).some(group => getInactiveTags(group).length > 0);
-  const canSave =
-    trimmedName.length > 0 &&
-    groups.every(isGroupComplete) &&
-    !hasBlockingInactiveTags &&
-    !isSaving;
+  // Deactivated tags still count in existing views, but the API rejects saving groups with them
+  const groupsNeedingAttention = listDraftGroups(groups).filter(
+    group =>
+      getGroupProblem(group) !== null || (willSendGroups && group.tag_ids.some(isInactiveTag))
+  );
+  const keysNeedingAttention = new Set(
+    hasTriedSaving ? groupsNeedingAttention.map(group => group.key) : []
+  );
   const close = () => onOpenChange(false);
   const handleSaved = (savedView: I_CashflowViewResponse) => {
     onSaved?.(savedView);
@@ -111,7 +157,20 @@ export const CashflowViewDialog = ({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSave) return;
+    if (isSaving) return;
+    setHasTriedSaving(true);
+
+    // Takes the user to the first thing to fix, which now says what's missing
+    if (trimmedName.length === 0) {
+      document.getElementById(VIEW_NAME_INPUT_ID)?.focus();
+      return;
+    }
+    const firstGroupToFix = groupsNeedingAttention[0];
+    if (firstGroupToFix) {
+      showGroup(firstGroupToFix.key, { focusName: true });
+      return;
+    }
+
     const groupsPayload = toGroupsPayload(groups);
 
     if (!view) {
@@ -134,122 +193,105 @@ export const CashflowViewDialog = ({
     mutations.update.mutate({ viewId: view.id, payload }, { onSuccess: handleSaved });
   };
 
-  const renderGroup = (group: I_DraftGroup, label: string, isSubGroup: boolean) => (
-    <div
-      key={group.key}
-      className={cn(
-        'space-y-2',
-        isSubGroup ? 'border-l-2 border-border pl-3' : 'rounded-xl border p-3'
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <Input
-          value={group.name}
-          onChange={event => updateGroup(group.key, { name: event.target.value })}
-          placeholder={isSubGroup ? 'Sub-group name, e.g. Bills' : `${label} name, e.g. Home`}
-          aria-label={`${label} name`}
-          className="h-9"
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => removeGroup(group.key)}
-          aria-label={`Remove ${label.toLowerCase()} ${group.name}`.trim()}
-          className="h-9 w-9 shrink-0"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {group.groups.length > 0 ? (
-        <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">
-            Adds up its sub-groups, counting each expense once.
-          </p>
-          {group.groups.map((subGroup, index) =>
-            renderGroup(subGroup, `${label}, sub-group ${index + 1}`, true)
-          )}
-        </div>
-      ) : (
-        <>
-          <TagSelector
-            value={group.tag_ids}
-            onValueChange={tagIds => updateGroup(group.key, { tag_ids: tagIds })}
-            historicalTags={findTags(group.tag_ids)}
-            placeholder="Select tags…"
-          />
-          {/* With one tag, "any" and "all" match the same expenses */}
-          {group.tag_ids.length > 1 && (
-            <MatchSwitch
-              value={group.match}
-              onChange={match => updateGroup(group.key, { match })}
-              label={label}
-            />
-          )}
-          <InactiveTagsWarning
-            tagNames={getInactiveTags(group).map(tag => tag.name)}
-            onRemove={() =>
-              updateGroup(group.key, {
-                tag_ids: group.tag_ids.filter(
-                  tagId => !getInactiveTags(group).some(tag => tag.id === tagId)
-                ),
-              })
-            }
-          />
-        </>
-      )}
-
-      {!isSubGroup && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => addSubGroup(group.key)}>
-          <Plus className="h-4 w-4" />
-          Add sub-group
-        </Button>
-      )}
-    </div>
-  );
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <form onSubmit={handleSubmit} className="grid gap-5">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <form onSubmit={handleSubmit} noValidate className="grid min-w-0 gap-5">
           <DialogHeader>
             <DialogTitle>{isEditing ? 'Edit view' : 'New view'}</DialogTitle>
             <DialogDescription>
-              A view arranges your tags into groups. A group shows the expenses with any (or all) of
-              its tags, or splits into sub-groups.
+              Groups show the expenses with their tags, and groups inside a group narrow it down.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
-            <Label htmlFor="cashflow-view-name">View name</Label>
+            <Label htmlFor={VIEW_NAME_INPUT_ID}>View name</Label>
             <Input
-              id="cashflow-view-name"
+              id={VIEW_NAME_INPUT_ID}
               value={name}
               onChange={event => setName(event.target.value)}
               placeholder="By person"
-              autoFocus
+              aria-invalid={isViewNameMissing ? true : undefined}
+              aria-describedby={isViewNameMissing ? `${VIEW_NAME_INPUT_ID}-error` : undefined}
+              // Only a new view starts here; an existing one is usually opened to edit its groups
+              autoFocus={!isEditing}
             />
-          </div>
-
-          <div className="space-y-3">
-            <Label>Groups</Label>
-            {groups.length === 0 && (
-              <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-                No groups yet. Add one to start.
+            {isViewNameMissing && (
+              <p id={`${VIEW_NAME_INPUT_ID}-error`} className="text-xs text-destructive">
+                Name this view
               </p>
             )}
-            {groups.map((group, index) => renderGroup(group, `Group ${index + 1}`, false))}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setGroups(current => [...current, createDraftGroup()])}
-            >
-              <Plus className="h-4 w-4" />
-              Add group
-            </Button>
           </div>
+
+          <div className="grid gap-4 border-t pt-4 md:h-[26rem] md:grid-cols-[14rem_minmax(0,1fr)]">
+            <div
+              className={cn(
+                'min-h-0 md:block md:overflow-y-auto md:border-r md:pr-3',
+                smallScreenPane === 'details' && 'hidden'
+              )}
+            >
+              <CashflowViewGroupTree
+                groups={groups}
+                selectedKey={selectedKey}
+                keysNeedingAttention={keysNeedingAttention}
+                onSelect={key => showGroup(key)}
+                canMove={(key, targetKey, position) =>
+                  canMoveGroupTo(groups, key, targetKey, position)
+                }
+                onMove={moveGroup}
+                onAddGroup={addGroup}
+              />
+            </div>
+
+            <div
+              className={cn(
+                'min-h-0 min-w-0 md:block md:overflow-y-auto md:px-1',
+                smallScreenPane === 'tree' && 'hidden'
+              )}
+            >
+              {selectedGroup ? (
+                <CashflowViewGroupDetails
+                  // A fresh panel per group, so popovers and focus don't carry over
+                  key={selectedGroup.key}
+                  group={selectedGroup}
+                  ancestors={selectedAncestors}
+                  siblings={selectedParent ? selectedParent.groups : groups}
+                  tags={tagsQuery.data ?? []}
+                  hasTriedSaving={hasTriedSaving}
+                  willSendGroups={willSendGroups}
+                  onChange={changes => updateGroup(selectedGroup.key, changes)}
+                  onAddGroupInside={() => addGroupInside(selectedGroup.key)}
+                  canMove={(targetKey, position) =>
+                    canMoveGroupTo(groups, selectedGroup.key, targetKey, position)
+                  }
+                  onMove={(targetKey, position) =>
+                    moveGroup(selectedGroup.key, targetKey, position)
+                  }
+                  onDelete={() =>
+                    deleteGroup(
+                      selectedGroup.key,
+                      selectedParent ? selectedParent.groups : groups,
+                      selectedParent
+                    )
+                  }
+                  onSelect={key => showGroup(key)}
+                  onBack={() => setSmallScreenPane('tree')}
+                />
+              ) : (
+                <p className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                  {groups.length > 0 ? 'Select a group to edit it.' : 'Add a group to start.'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {hasTriedSaving && groupsNeedingAttention.length > 0 && (
+            <p role="alert" className="text-right text-sm text-destructive">
+              {groupsNeedingAttention.length === 1
+                ? '1 group needs attention'
+                : `${groupsNeedingAttention.length} groups need attention`}
+            </p>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>
@@ -257,7 +299,7 @@ export const CashflowViewDialog = ({
             </Button>
             <Button
               type="submit"
-              disabled={!canSave}
+              disabled={isSaving}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -269,125 +311,3 @@ export const CashflowViewDialog = ({
     </Dialog>
   );
 };
-
-const MATCH_OPTIONS: { value: T_CashflowViewGroupMatch; label: string }[] = [
-  { value: 'any', label: 'any tag' },
-  { value: 'all', label: 'all tags' },
-];
-
-const MatchSwitch = ({
-  value,
-  onChange,
-  label,
-}: {
-  value: T_CashflowViewGroupMatch;
-  onChange: (match: T_CashflowViewGroupMatch) => void;
-  label: string;
-}) => (
-  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-    Expenses with
-    <div
-      role="group"
-      aria-label={`${label}: expenses with any or all of its tags`}
-      className="inline-flex rounded-lg bg-muted p-0.5"
-    >
-      {MATCH_OPTIONS.map(option => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'rounded-md px-2.5 py-1 font-medium transition-colors',
-            value === option.value
-              ? 'bg-background text-foreground shadow-sm'
-              : 'hover:text-foreground'
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  </div>
-);
-
-const InactiveTagsWarning = ({
-  tagNames,
-  onRemove,
-}: {
-  tagNames: string[];
-  onRemove: () => void;
-}) => {
-  if (tagNames.length === 0) return null;
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
-      <span className="flex items-center gap-1.5">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-        {tagNames.join(', ')} {tagNames.length === 1 ? 'is' : 'are'} inactive and can&apos;t be
-        saved in a group.
-      </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        className="font-semibold underline-offset-2 hover:underline"
-      >
-        Remove inactive tags
-      </button>
-    </div>
-  );
-};
-
-// A group needs a name, plus tags or complete sub-groups
-const isGroupComplete = (group: I_DraftGroup): boolean =>
-  group.name.trim().length > 0 &&
-  (group.groups.length > 0 ? group.groups.every(isGroupComplete) : group.tag_ids.length > 0);
-
-// The groups and sub-groups that hold tags
-const listTagGroups = (groups: I_DraftGroup[]): I_DraftGroup[] =>
-  groups.flatMap(group => (group.groups.length > 0 ? listTagGroups(group.groups) : [group]));
-
-// Replaces the group with `key` (at any level) by what `update` returns; null removes it
-const replaceDraftGroup = (
-  groups: I_DraftGroup[],
-  key: string,
-  update: (group: I_DraftGroup) => I_DraftGroup | null
-): I_DraftGroup[] =>
-  groups.flatMap(group => {
-    if (group.key !== key) {
-      return [{ ...group, groups: replaceDraftGroup(group.groups, key, update) }];
-    }
-    const updated = update(group);
-    return updated ? [updated] : [];
-  });
-
-const toGroupsPayload = (groups: I_DraftGroup[]): I_CashflowViewGroupPayload[] =>
-  groups.map(group =>
-    group.groups.length > 0
-      ? { name: group.name.trim(), match: null, tag_ids: [], groups: toGroupsPayload(group.groups) }
-      : { name: group.name.trim(), match: group.match, tag_ids: group.tag_ids, groups: [] }
-  );
-
-let draftGroupCounter = 0;
-
-const createDraftGroup = (group?: Partial<I_CashflowViewGroupResponse>): I_DraftGroup => ({
-  key: `group-${draftGroupCounter++}`,
-  name: group?.name ?? '',
-  match: group?.match ?? 'any',
-  tag_ids: group?.tag_ids ?? [],
-  groups: (group?.groups ?? []).map(createDraftGroup),
-});
-
-const haveSameGroups = (
-  left: I_CashflowViewGroupPayload[],
-  right: I_CashflowViewGroupPayload[]
-): boolean =>
-  left.length === right.length &&
-  left.every(
-    (group, index) =>
-      group.name === right[index].name &&
-      group.match === right[index].match &&
-      group.tag_ids.length === right[index].tag_ids.length &&
-      group.tag_ids.every((tagId, tagIndex) => tagId === right[index].tag_ids[tagIndex]) &&
-      haveSameGroups(group.groups, right[index].groups)
-  );

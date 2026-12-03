@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { format, parseISO } from 'date-fns';
 import {
-  ChevronDown,
+  ArrowDownRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -12,114 +12,199 @@ import {
 } from 'lucide-react';
 import { Button } from '@/domains/ui-system/components/button';
 import { cn } from '@/domains/ui-system/utils';
-import { useCashflowViewGroupTransactions } from '@/domains/cashflow/hooks/use-cashflow-views';
+import { TagChip } from '@/domains/tags/components/tag-chip';
+import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
+import { useCashflowViewLineTransactions } from '@/domains/cashflow/hooks/use-cashflow-views';
 import type {
-  I_CashflowViewGroupResponse,
   I_CashflowViewGroupTransactionResponse,
   I_CashflowViewReportParams,
+  T_CashflowViewGroupMatch,
+  T_CashflowViewLine,
 } from '@/domains/cashflow/types/index';
 import { formatCashflowCurrency } from '@/domains/cashflow/utils/cashflow-formatting';
 
 const PAGE_SIZE = 10;
 
-interface CashflowViewGroupProps {
-  viewId: string;
-  // Omit for the "Not in any group" line
-  group?: I_CashflowViewGroupResponse;
+// Same as the Transactions filter a line's expenses can open in
+export type T_TransactionsFilter = {
+  tag_ids: string[];
+  tag_match: T_CashflowViewGroupMatch;
+} | null;
+
+interface CashflowViewRowProps {
+  // Omitted on tag lines: their tag chip is their name
+  name?: string;
+  // The group's own tags (or a tag line's tag), shown as chips next to its name
+  tags?: I_Tag[];
   total: number;
-  count: number;
-  // Bar length relative to the largest group in the view (0–100)
+  // Bar length relative to the largest line on screen (0–100)
   barWidth: number;
-  params: I_CashflowViewReportParams;
-  // A parent's sub-group lines, always shown below it
-  children?: ReactNode;
+  // "Other" and "Not in any group": muted, below the groups
+  isRemainder?: boolean;
+  // The line whose details are on screen
+  isSelected?: boolean;
+  // Empty lines can't be opened
+  onOpen?: () => void;
+  className?: string;
 }
 
+// Chips shown in a line; the rest are counted ("+3")
+const TAGS_SHOWN = 2;
+
 /**
- * One line per group or sub-group (a parent covers all its sub-groups' expenses), or the
- * "Not in any group" line when `group` is omitted. Expands into its expenses.
+ * One line of a view's breakdown: a group, a tag line, "Other" or "Not in any group". The line
+ * itself is the bar (its length is the line's total next to the largest one), with the total.
+ * Opening it shows the line's details.
  */
-export const CashflowViewGroup = ({
-  viewId,
-  group,
+export const CashflowViewRow = ({
+  name,
+  tags = [],
   total,
-  count,
   barWidth,
-  params,
-  children,
-}: CashflowViewGroupProps) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const panelId = `cashflow-view-group-${group?.id ?? 'ungrouped'}`;
+  isRemainder = false,
+  isSelected = false,
+  onOpen,
+  className,
+}: CashflowViewRowProps) => {
+  const shownTags = tags.slice(0, TAGS_SHOWN);
+  const hiddenTagsCount = tags.length - shownTags.length;
 
   return (
-    <li className="rounded-lg">
+    <li className={className}>
       <button
         type="button"
-        onClick={() => setIsExpanded(current => !current)}
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-        disabled={count === 0}
-        className="block w-full space-y-1.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/50 disabled:cursor-default disabled:hover:bg-transparent"
+        onClick={onOpen}
+        disabled={!onOpen}
+        aria-current={isSelected ? 'true' : undefined}
+        className={cn(
+          'relative grid w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors',
+          'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_1rem]',
+          'hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'disabled:cursor-default disabled:hover:bg-transparent',
+          isSelected && 'bg-muted ring-1 ring-border hover:bg-muted'
+        )}
       >
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <ChevronDown
-              className={cn(
-                'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
-                isExpanded && 'rotate-180',
-                count === 0 && 'invisible'
-              )}
-            />
+        {total > 0 && (
+          <span
+            aria-hidden
+            className={cn(
+              'absolute inset-y-1 left-0 min-w-1.5 rounded-md',
+              isRemainder ? 'bg-muted-foreground/10' : 'bg-destructive/10'
+            )}
+            style={{ width: `${barWidth}%` }}
+          />
+        )}
+        <span className="relative flex min-w-0 items-center gap-1.5">
+          {name && (
             <span
               className={cn(
-                'truncate font-semibold',
-                group ? 'text-primary' : 'italic text-muted-foreground'
+                'shrink-0 truncate',
+                isRemainder ? 'italic text-muted-foreground' : 'font-medium text-foreground'
               )}
             >
-              {group?.name ?? 'Not in any group'}
+              {name}
             </span>
-          </span>
-          <span className="shrink-0 font-semibold text-destructive">
-            {formatCashflowCurrency(total)}
-          </span>
-        </div>
-        <div className="flex items-center gap-3 pl-5">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn(
-                'h-full rounded-full transition-all duration-500',
-                group ? 'bg-destructive/60' : 'bg-muted-foreground/40'
-              )}
-              style={{ width: `${barWidth}%` }}
-            />
-          </div>
-          <span className="w-24 shrink-0 text-right text-xs text-muted-foreground">
-            {count} {count === 1 ? 'transaction' : 'transactions'}
-          </span>
-        </div>
+          )}
+          {shownTags.map(tag => (
+            <TagChip key={tag.id} tag={tag} className="hidden max-w-[8rem] sm:inline-flex" />
+          ))}
+          {hiddenTagsCount > 0 && (
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              +{hiddenTagsCount}
+            </span>
+          )}
+          {!name && shownTags[0] && <TagChip tag={shownTags[0]} className="sm:hidden" />}
+        </span>
+        <span
+          className={cn(
+            'relative text-right font-semibold tabular-nums',
+            isRemainder && 'text-muted-foreground'
+          )}
+        >
+          {formatCashflowCurrency(total)}
+        </span>
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            'relative hidden h-4 w-4 text-muted-foreground sm:block',
+            isSelected && 'text-foreground',
+            !onOpen && 'invisible'
+          )}
+        />
       </button>
-
-      {isExpanded && (
-        <div id={panelId} className="pb-2 pl-7 pr-2">
-          <GroupTransactions viewId={viewId} group={group} params={params} />
-        </div>
-      )}
-      {children}
     </li>
   );
 };
 
-const GroupTransactions = ({
-  viewId,
-  group,
+/** "▲ 12%" in red (spent more) or "▼ 8%" in green (spent less) than the previous period. */
+export const ChangeLabel = ({
+  change,
+  comparisonLabel,
+}: {
+  change?: number;
+  comparisonLabel?: string;
+}) => {
+  if (change === undefined || Math.round(change) === 0) {
+    return (
+      <span className="relative text-right text-xs text-muted-foreground">
+        —<span className="sr-only"> no change {comparisonLabel}</span>
+      </span>
+    );
+  }
+
+  const isUp = change > 0;
+  const Arrow = isUp ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={cn(
+        'relative inline-flex items-center justify-end gap-0.5 text-xs font-medium tabular-nums',
+        isUp ? 'text-destructive' : 'text-positive'
+      )}
+    >
+      <Arrow aria-hidden className="h-3 w-3 shrink-0" />
+      <span className="sr-only">{isUp ? 'up' : 'down'} </span>
+      {Math.abs(Math.round(change))}%<span className="sr-only"> {comparisonLabel}</span>
+    </span>
+  );
+};
+
+export const OpenInTransactionsLink = ({
+  filter,
   params,
+  label,
+}: {
+  filter: NonNullable<T_TransactionsFilter>;
+  params: I_CashflowViewReportParams;
+  label: string;
+}) => (
+  <Link
+    to="/transactions"
+    search={{
+      ...filter,
+      movement_type: 'expense',
+      date_from: params.date_from,
+      date_to: params.date_to,
+    }}
+    className="font-medium text-brand hover:underline"
+  >
+    {label}
+  </Link>
+);
+
+/** A line's expenses, newest first, a page at a time. */
+export const CashflowViewLineExpenses = ({
+  viewId,
+  line,
+  params,
+  transactionsFilter,
 }: {
   viewId: string;
-  group?: I_CashflowViewGroupResponse;
+  line: T_CashflowViewLine;
   params: I_CashflowViewReportParams;
+  transactionsFilter: T_TransactionsFilter;
 }) => {
   const [page, setPage] = useState(1);
-  const query = useCashflowViewGroupTransactions(viewId, group?.id ?? null, {
+  const query = useCashflowViewLineTransactions(viewId, line, {
     ...params,
     page,
     per_page: PAGE_SIZE,
@@ -149,21 +234,12 @@ const GroupTransactions = ({
       </ul>
 
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        {/* "Not in any group" and parents (sub-groups can match differently) have no Transactions filter */}
-        {group && group.groups.length === 0 ? (
-          <Link
-            to="/transactions"
-            search={{
-              tag_ids: group.tag_ids,
-              tag_match: group.match ?? 'all',
-              movement_type: 'expense',
-              date_from: params.date_from,
-              date_to: params.date_to,
-            }}
-            className="font-medium text-brand hover:underline"
-          >
-            Open in Transactions
-          </Link>
+        {transactionsFilter ? (
+          <OpenInTransactionsLink
+            filter={transactionsFilter}
+            params={params}
+            label="Open in Transactions"
+          />
         ) : (
           <span />
         )}

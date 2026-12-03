@@ -7,6 +7,7 @@ import type {
   I_CashflowViewPayload,
   I_CashflowViewReportParams,
   I_CashflowViewUpdatePayload,
+  T_CashflowViewLine,
 } from '@/domains/cashflow/types/index';
 import { ApiError, handleErrorWithToast } from '@/domains/global/utils/error-handler';
 
@@ -70,16 +71,16 @@ export const useCashflowViewSummary = (
     retry: retryUnlessClientError,
   });
 
-// `groupId: null` → expenses that aren't in any group of the view
-export const useCashflowViewGroupTransactions = (
+// The expenses behind a group, a group's "Other", or "Not in any group"
+export const useCashflowViewLineTransactions = (
   viewId: string,
-  groupId: string | null,
+  line: T_CashflowViewLine,
   params: I_CashflowViewGroupTransactionsParams,
   { enabled = true }: { enabled?: boolean } = {}
 ) =>
   useQuery({
-    queryKey: CASHFLOW_VIEW_QUERY_KEYS.groupTransactions(viewId, groupId, params),
-    queryFn: () => cashflowViewsApi.getGroupTransactions(viewId, groupId, params),
+    queryKey: CASHFLOW_VIEW_QUERY_KEYS.lineTransactions(viewId, line, params),
+    queryFn: () => cashflowViewsApi.getLineTransactions(viewId, line, params),
     enabled,
     // Keep the current page on screen while the next one loads
     placeholderData: keepPreviousData,
