@@ -4,6 +4,7 @@ import { investmentsApi } from '../api/investments.api';
 import { ACCOUNT_MONTHLY_BALANCE_SUMMARIES_QUERY_KEY } from './use-monthly-balance-summaries';
 import { getInvestmentsQueryKey } from './use-investments';
 import { ALL_INVESTMENT_BALANCES_QUERY_KEY } from './use-investment-balance-history';
+import { PORTFOLIO_BALANCE_POINTS_QUERY_KEY } from './use-portfolio-balance-points';
 
 export const useCreateBalancePoint = () => {
   const queryClient = useQueryClient();
@@ -22,6 +23,7 @@ export const useCreateBalancePoint = () => {
       // and the account's balance chart all read the same points.
       void queryClient.invalidateQueries({ queryKey: getInvestmentsQueryKey() });
       void queryClient.invalidateQueries({ queryKey: ALL_INVESTMENT_BALANCES_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: PORTFOLIO_BALANCE_POINTS_QUERY_KEY });
       void queryClient.invalidateQueries({
         queryKey: ['balance-points', variables.account_id],
       });

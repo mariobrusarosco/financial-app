@@ -48,10 +48,12 @@ import {
 import { cn } from '@/domains/ui-system/utils';
 import { useInvestments, getInvestmentsQueryKey } from '../hooks/use-investments';
 import { ALL_INVESTMENT_BALANCES_QUERY_KEY } from '../hooks/use-investment-balance-history';
+import { PORTFOLIO_BALANCE_POINTS_QUERY_KEY } from '../hooks/use-portfolio-balance-points';
 import { useDeleteAccount } from '@/domains/accounts/hooks/use-delete-account';
 import useBrokers from '@/domains/broker/hooks/use-brokers';
 import { useGlobalUIState } from '@/domains/global/hooks/use-global-ui-state';
 import { ReportingPeriod } from '@/domains/investments/components/reporting-period';
+import { PortfolioBalanceChart } from '@/domains/investments/components/portfolio-balance-chart';
 import { Route } from '@/routes/(auth)/route';
 import type { I_InvestmentPortfolio } from '../types/types-and-interfaces';
 import type { I_Broker } from '@/domains/broker/type/types-and-interfaces';
@@ -76,6 +78,7 @@ export const InvestmentsList = () => {
   const deleteAccount = useDeleteAccount(() => {
     void queryClient.invalidateQueries({ queryKey: getInvestmentsQueryKey() });
     void queryClient.invalidateQueries({ queryKey: ALL_INVESTMENT_BALANCES_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: PORTFOLIO_BALANCE_POINTS_QUERY_KEY });
   });
 
   const handleSort = (column: T_SortColumn) => {
@@ -125,6 +128,10 @@ export const InvestmentsList = () => {
       currency: 'BRL',
     }).format(numericAmount);
   };
+
+  // Growth can go down as well as up, so the color follows the sign
+  const growthColor = (amount: string | number) =>
+    parseFloat(String(amount)) >= 0 ? 'text-positive' : 'text-destructive';
 
   const formatPercentage = (percentage: number) => {
     const isPositive = percentage >= 0;
@@ -195,7 +202,7 @@ export const InvestmentsList = () => {
               </div>
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Total Growth</p>
-                <p className="text-2xl font-bold text-positive">
+                <p className={cn('text-2xl font-bold', growthColor(data.meta.total_growth))}>
                   {formatCurrency(data.meta.total_growth)}
                 </p>
               </div>
@@ -206,6 +213,19 @@ export const InvestmentsList = () => {
                 </div>
               </div>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Portfolio balance over the reporting period */}
+      {data && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Portfolio balance over time</CardTitle>
+            <CardDescription>Total balance across the reporting period</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PortfolioBalanceChart dateFrom={from} dateTo={to} />
           </CardContent>
         </Card>
       )}
@@ -297,7 +317,12 @@ export const InvestmentsList = () => {
                       <TableCell className="text-right font-bold">
                         {formatCurrency(investment.current_balance)}
                       </TableCell>
-                      <TableCell className="text-right font-medium text-positive">
+                      <TableCell
+                        className={cn(
+                          'text-right font-medium',
+                          growthColor(investment.total_growth)
+                        )}
+                      >
                         {formatCurrency(investment.total_growth)}
                       </TableCell>
                       <TableCell>
@@ -322,9 +347,7 @@ export const InvestmentsList = () => {
                             align="end"
                             onClick={event => event.stopPropagation()}
                           >
-                            <DropdownMenuItem
-                              onSelect={() => openDetail(investment.investment.id)}
-                            >
+                            <DropdownMenuItem onSelect={() => openDetail(investment.investment.id)}>
                               <Eye className="h-4 w-4 mr-2" />
                               View details
                             </DropdownMenuItem>
@@ -366,7 +389,7 @@ export const InvestmentsList = () => {
             <DialogTitle>Delete investment account</DialogTitle>
             <DialogDescription>
               Delete “{deleteTarget?.investment.name}”? Its balance history goes with it. This
-              can't be undone.
+              cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
