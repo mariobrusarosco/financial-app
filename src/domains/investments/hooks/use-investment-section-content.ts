@@ -1,15 +1,8 @@
 import { useSearch } from '@tanstack/react-router';
-import type { I_InvestmentPortfolio } from '@/domains/investments/types/types-and-interfaces';
 
 export type T_InvestmentSection = 'accounts' | 'overview' | 'history' | 'data-input' | 'individual';
 
-export interface I_UseInvestmentSectionContentProps {
-  selectedInvestment?: I_InvestmentPortfolio | null;
-}
-
-export const useInvestmentSectionContent = ({
-  selectedInvestment,
-}: I_UseInvestmentSectionContentProps = {}) => {
+export const useInvestmentSectionContent = () => {
   const search = useSearch({ from: '/(auth)/investments/' });
   const currentSection = (search.section || 'overview') as T_InvestmentSection;
 
@@ -39,24 +32,22 @@ export const useInvestmentSectionContent = ({
           props: {},
         };
       case 'individual':
-        if (!selectedInvestment) {
-          // Fallback to accounts if no investment is selected for individual view
+        if (!search.investment) {
+          // No investment in the URL (e.g. a stale deep-link): fall back to the overview
           return {
-            type: 'accounts' as const,
+            type: 'overview' as const,
             props: {},
           };
         }
         return {
           type: 'individual' as const,
           props: {
-            investmentId: selectedInvestment.investment.id,
-            title: `${selectedInvestment.investment.name} Balance History`,
-            description: `Balance history and performance for ${selectedInvestment.investment.name}`,
+            investmentId: search.investment,
           },
         };
       default:
         return {
-          type: 'accounts' as const,
+          type: 'overview' as const,
           props: {},
         };
     }

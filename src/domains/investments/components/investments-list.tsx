@@ -14,32 +14,51 @@ import {
   TableHeader,
   TableRow,
 } from '@/domains/ui-system/components/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/domains/ui-system/components/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/domains/ui-system/components/dialog';
 import { useState, type ReactNode } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
 import {
   TrendingUp,
   TrendingDown,
   Plus,
   MoreHorizontal,
-  PlusCircle,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  Eye,
+  PlusCircle,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { cn } from '@/domains/ui-system/utils';
-import { useInvestments } from '../hooks/use-investments';
+import { useInvestments, getInvestmentsQueryKey } from '../hooks/use-investments';
+import { ALL_INVESTMENT_BALANCES_QUERY_KEY } from '../hooks/use-investment-balance-history';
+import { useDeleteAccount } from '@/domains/accounts/hooks/use-delete-account';
 import useBrokers from '@/domains/broker/hooks/use-brokers';
 import { useGlobalUIState } from '@/domains/global/hooks/use-global-ui-state';
-import { GlobalDateFilter } from '@/domains/global/components/global-date-filter';
+import { ReportingPeriod } from '@/domains/investments/components/reporting-period';
 import { Route } from '@/routes/(auth)/route';
 import type { I_InvestmentPortfolio } from '../types/types-and-interfaces';
 import type { I_Broker } from '@/domains/broker/type/types-and-interfaces';
 
-interface InvestmentsListProps {
-  onInvestmentClick?: (investment: I_InvestmentPortfolio) => void;
-}
-
-export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => {
+export const InvestmentsList = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { from, to } = Route.useSearch();
   // GlobalDateFilter puts the current month in the URL on the first visit; wait for it
   const { data, isLoading, error } = useInvestments(
@@ -47,10 +66,17 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
     { enabled: !!from && !!to }
   );
   const { data: brokers } = useBrokers();
-  const { openInvestmentCreate, openInvestmentDataCreate } = useGlobalUIState();
+  const { openAccountCreate } = useGlobalUIState();
   // No sort keeps the order the API returns
   const [sort, setSort] = useState<I_Sort | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<I_InvestmentRow | null>(null);
   const investments = sortInvestments((data?.data ?? []).map(withBrokerName(brokers)), sort);
+
+  // An investment is an account of type investment, so its id is the account id
+  const deleteAccount = useDeleteAccount(() => {
+    void queryClient.invalidateQueries({ queryKey: getInvestmentsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: ALL_INVESTMENT_BALANCES_QUERY_KEY });
+  });
 
   const handleSort = (column: T_SortColumn) => {
     setSort(current =>
@@ -58,6 +84,38 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
         ? { column, direction: 'desc' }
         : { column, direction: 'asc' }
     );
+  };
+
+  const openDetail = (investmentId: string) => {
+    void navigate({
+      to: '/investments',
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        section: 'individual',
+        investment: investmentId,
+      })) as never,
+    });
+  };
+
+  const goToDataInput = (investmentId?: string) => {
+    void navigate({
+      to: '/investments',
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        section: 'data-input',
+        ...(investmentId ? { investment: investmentId } : {}),
+      })) as never,
+    });
+  };
+
+  const editAccount = (investmentId: string) => {
+    void navigate({ to: '/accounts/$slug/settings', params: { slug: investmentId } });
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteAccount.mutate(deleteTarget.investment.id);
+    setDeleteTarget(null);
   };
 
   const formatCurrency = (amount: string) => {
@@ -118,13 +176,13 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
                 <CardDescription>Total portfolio performance</CardDescription>
               </div>
               <div className="flex gap-2">
-                <Button onClick={openInvestmentCreate}>
+                <Button onClick={() => openAccountCreate('investment')}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Investment
+                  New investment account
                 </Button>
-                <Button onClick={openInvestmentDataCreate} variant="outline">
+                <Button onClick={() => goToDataInput()} variant="outline">
                   <PlusCircle className="h-4 w-4 mr-2" />
-                  Add Data
+                  Update balances
                 </Button>
               </div>
             </div>
@@ -167,9 +225,9 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
           <Card>
             <CardContent className="text-center py-8">
               <p className="text-muted-foreground mb-4">No investments found</p>
-              <Button onClick={openInvestmentCreate}>
+              <Button onClick={() => openAccountCreate('investment')}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create your first investment
+                Create your first investment account
               </Button>
             </CardContent>
           </Card>
@@ -221,8 +279,8 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
                   {investments.map(investment => (
                     <TableRow
                       key={investment.investment.id}
-                      className={cn(onInvestmentClick && 'cursor-pointer')}
-                      onClick={() => onInvestmentClick?.(investment)}
+                      className="cursor-pointer"
+                      onClick={() => openDetail(investment.investment.id)}
                     >
                       <TableCell>
                         <p className="font-semibold">{investment.investment.name}</p>
@@ -248,10 +306,49 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Investment options</span>
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={event => event.stopPropagation()}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Investment options</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            onClick={event => event.stopPropagation()}
+                          >
+                            <DropdownMenuItem
+                              onSelect={() => openDetail(investment.investment.id)}
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              View details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => goToDataInput(investment.investment.id)}
+                            >
+                              <PlusCircle className="h-4 w-4 mr-2" />
+                              Update balance
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => editAccount(investment.investment.id)}
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit account
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onSelect={() => setDeleteTarget(investment)}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete account
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -261,6 +358,27 @@ export const InvestmentsList = ({ onInvestmentClick }: InvestmentsListProps) => 
           </Card>
         )}
       </div>
+
+      {/* Delete confirmation; lives outside the table so its clicks never hit a row */}
+      <Dialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete investment account</DialogTitle>
+            <DialogDescription>
+              Delete “{deleteTarget?.investment.name}”? Its balance history goes with it. This
+              can't be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -345,15 +463,3 @@ const SortableHead = ({
     </TableHead>
   );
 };
-
-const ReportingPeriod = () => (
-  <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-panel)] lg:flex-row lg:items-center lg:justify-between">
-    <div>
-      <h2 className="text-sm font-semibold text-foreground">Reporting period</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Balances, growth, and performance follow this range.
-      </p>
-    </div>
-    <GlobalDateFilter />
-  </div>
-);

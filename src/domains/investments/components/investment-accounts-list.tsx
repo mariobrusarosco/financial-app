@@ -83,7 +83,7 @@ const EmptyState = () => {
   return (
     <div className="text-center py-8 space-y-4">
       <p className="text-muted-foreground">No investment accounts found</p>
-      <Button onClick={openAccountCreate} variant="outline">
+      <Button onClick={() => openAccountCreate('investment')} variant="outline">
         <Plus className="h-4 w-4 mr-2" />
         Create Investment Account
       </Button>
@@ -117,7 +117,7 @@ export const InvestmentAccountsList = () => {
             <CardTitle>Investment Accounts</CardTitle>
             <CardDescription>Your brokerage and investment accounts</CardDescription>
           </div>
-          <Button onClick={openAccountCreate} size="sm">
+          <Button onClick={() => openAccountCreate('investment')} size="sm">
             <Plus className="h-4 w-4 mr-2" />
             Add Account
           </Button>

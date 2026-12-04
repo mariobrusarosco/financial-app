@@ -1,20 +1,9 @@
 // Investment Portfolio Types
+// An investment is an account of type investment, so investment ids are account ids
 export interface I_Investment {
   id: string;
   broker_id: string;
   name: string;
-  description?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-// Investment Movement Types (deposits/withdrawals)
-export interface I_InvestmentMovement {
-  id: string;
-  investment_id: string;
-  date: string;
-  amount: string;
-  movement_type: 'deposit' | 'withdrawal';
   description?: string;
   created_at: string;
   updated_at: string;
@@ -38,29 +27,6 @@ export interface I_InvestmentBalanceWithCalculations extends I_InvestmentBalance
   previous_balance?: string;
   diff_amount: string;
   diff_percentage: number;
-}
-
-// Create Investment Request
-export interface I_CreateInvestmentRequest {
-  broker_id: string;
-  name: string;
-  description?: string;
-}
-
-// Create Investment Movement Request
-export interface I_CreateInvestmentMovementRequest {
-  investment_id: string;
-  date: string;
-  amount: number;
-  movement_type: 'deposit' | 'withdrawal';
-  description?: string;
-}
-
-// Create Investment Balance Request
-export interface I_CreateInvestmentBalanceRequest {
-  investment_id: string;
-  date: string;
-  balance: number;
 }
 
 // Investment Summary/Portfolio Response
@@ -93,19 +59,6 @@ export interface I_InvestmentBalanceHistoryResponse {
     has_next: boolean;
     has_previous: boolean;
   };
-}
-
-// Investment Performance Types
-export interface I_InvestmentPerformance {
-  investment_id: string;
-  period: 'monthly' | 'quarterly' | 'yearly';
-  start_date: string;
-  end_date: string;
-  start_balance: string;
-  end_balance: string;
-  total_movements: string;
-  net_growth: string;
-  growth_percentage: number;
 }
 
 // All Investments Params: with both dates, the figures cover only that range

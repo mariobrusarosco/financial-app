@@ -15,17 +15,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/domains/ui-system/components/select';
+import { Route } from '@/routes/(auth)/route';
 
 const CreateAccount = () => {
   const { data: brokers, isFetching } = useBrokers();
   const { mutate: createAccount } = useCreateAccount();
+  // e.g. the Investments screen opens this drawer with the type preset to investment
+  const { accountType } = Route.useSearch();
 
   const form = useForm({
     defaultValues: {
       name: '',
       description: '',
       broker_id: '',
-      type: 'savings',
+      type: accountType ?? 'savings',
       balance: 0,
       opening_date: format(new Date(), 'yyyy-MM-dd'),
       currency: 'BRL',
