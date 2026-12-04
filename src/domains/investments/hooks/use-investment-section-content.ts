@@ -1,18 +1,16 @@
 import { useSearch } from '@tanstack/react-router';
 
-export type T_InvestmentSection = 'accounts' | 'overview' | 'history' | 'data-input' | 'individual';
+export type T_InvestmentSection = 'overview' | 'history' | 'data-input' | 'individual';
 
 export const useInvestmentSectionContent = () => {
   const search = useSearch({ from: '/(auth)/investments/' });
-  const currentSection = (search.section || 'overview') as T_InvestmentSection;
+  // 'accounts' is a legacy alias: the tab is retired and account management
+  // lives in the Accounts domain, so old links land on the overview
+  const rawSection = search.section || 'overview';
+  const currentSection = (rawSection === 'accounts' ? 'overview' : rawSection) as T_InvestmentSection;
 
   const getSectionContent = () => {
     switch (currentSection) {
-      case 'accounts':
-        return {
-          type: 'accounts' as const,
-          props: {},
-        };
       case 'overview':
         return {
           type: 'overview' as const,

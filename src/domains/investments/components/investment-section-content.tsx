@@ -1,6 +1,5 @@
 import { InvestmentsList } from '@/domains/investments/components/investments-list';
 import { InvestmentBalanceTable } from '@/domains/investments/components/investment-balance-table';
-import { InvestmentAccountsList } from '@/domains/investments/components/investment-accounts-list';
 import { InvestmentDetail } from '@/domains/investments/components/investment-detail';
 import { InvestmentDataInputScreen } from '@/domains/investments/screens/investment-data-input';
 import { useInvestmentSectionContent } from '@/domains/investments/hooks/use-investment-section-content';
@@ -10,9 +9,6 @@ export const InvestmentSectionContent = () => {
 
   const renderContent = () => {
     switch (sectionContent.type) {
-      case 'accounts':
-        return <InvestmentAccountsList />;
-
       case 'overview':
         return <InvestmentsList />;
 
