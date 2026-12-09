@@ -22,13 +22,12 @@ import { useAccount } from '@/domains/accounts/hooks/use-account';
 import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
 import { useDebouncedControlledValue } from '@/domains/global/hooks/use-debounced-controlled-value';
 import type { I_AccountTransactionsParams } from '@/domains/transactions/types/types-and-interfaces';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
 
 interface AccountTransactionFiltersProps {
   params: I_AccountTransactionsParams;
   onParamsChange: (params: I_AccountTransactionsParams) => void;
   showMovementTypeFilter?: boolean;
-  // Only the account transactions endpoint filters by source and by "no tag"
+  // Only the account transactions endpoint filters by source
   accountId?: string;
 }
 
@@ -73,8 +72,6 @@ export const AccountTransactionFilters = ({
     () =>
       Boolean(
         params.description_contains ||
-          (params.tag_ids?.length ?? 0) > 0 ||
-          params.has_tags !== undefined ||
           (params.source_ids?.length ?? 0) > 0 ||
           params.amount_min !== undefined ||
           params.amount_max !== undefined ||
@@ -108,21 +105,6 @@ export const AccountTransactionFilters = ({
             <SearchFilter
               value={params.description_contains || ''}
               onChange={value => updateParam('description_contains', value)}
-            />
-
-            <TagFilter
-              value={params.tag_ids ?? []}
-              onChange={value => updateParam('tag_ids', value.length > 0 ? value : undefined)}
-              untagged={accountId ? params.has_tags === false : undefined}
-              onUntaggedChange={untagged =>
-                // "No tag" and specific tags can't both match, so one clears the other
-                onParamsChange({
-                  ...params,
-                  tag_ids: undefined,
-                  has_tags: untagged ? false : undefined,
-                  page: 1,
-                })
-              }
             />
 
             {accountId && (
@@ -194,60 +176,6 @@ const SearchFilter = ({
           value={searchDraft}
           onChange={e => setSearchDraft(e.target.value)}
         />
-      </div>
-    </div>
-  );
-};
-
-const TagFilter = ({
-  value,
-  onChange,
-  untagged,
-  onUntaggedChange,
-}: {
-  value: string[];
-  onChange: (value: string[]) => void;
-  // undefined hides the "No tag" option
-  untagged?: boolean;
-  onUntaggedChange: (untagged: boolean) => void;
-}) => {
-  return (
-    <div data-ui="tag-filter" className="flex min-w-0 flex-col justify-between gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm font-medium">Tags</Label>
-        {untagged !== undefined && (
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="filter-untagged"
-              checked={untagged}
-              onCheckedChange={checked => onUntaggedChange(checked === true)}
-            />
-            <label htmlFor="filter-untagged" className="text-xs font-medium leading-none">
-              No tag
-            </label>
-          </div>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <TagSelector
-          value={value}
-          onValueChange={tagIds => {
-            if (untagged) onUntaggedChange(false);
-            onChange(tagIds);
-          }}
-          placeholder={untagged ? 'Only transactions without tags' : 'Filter by tags'}
-          className="w-full bg-card"
-          disabled={untagged}
-        />
-        {value.length > 0 && (
-          <button
-            type="button"
-            className="text-xs font-medium text-brand"
-            onClick={() => onChange([])}
-          >
-            Clear
-          </button>
-        )}
       </div>
     </div>
   );

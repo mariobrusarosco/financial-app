@@ -5,7 +5,6 @@ import { Pencil, Trash2, DollarSign, ChevronDown, ChevronUp } from 'lucide-react
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/domains/ui-system/utils';
 import { SubscriptionPaymentHistory } from './subscription-payment-history';
-import { TagChips } from '@/domains/tags/components/tag-chips';
 
 interface SubscriptionItemProps {
   subscription: I_Subscription;
@@ -67,7 +66,6 @@ export const SubscriptionItem = ({ subscription, onEdit, onDelete }: Subscriptio
                   {subscription.is_paid_this_cycle ? 'Paid' : 'Pending Payment'}
                 </span>
               )}
-              <TagChips tags={subscription.tags ?? []} />
             </div>
           </div>
         </div>

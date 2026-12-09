@@ -31,7 +31,6 @@ export const useEditableCreditCardTransactions = ({
       void queryClient.invalidateQueries({
         queryKey: GET_CREDIT_CARD_INVOICES_QUERY_KEY(creditCardId),
       });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['credit-card-transactions'] });
     },
   });
@@ -42,8 +41,6 @@ export const useEditableCreditCardTransactions = ({
       invoice_id: invoice.id,
       invoice_row: transaction.invoice_row ?? index + 1,
       competence_month: invoice.competence_month,
-      tags: transaction.tags ?? [],
-      tag_ids: transaction.tag_ids ?? [],
       created_at: invoice.created_at,
       updated_at: invoice.updated_at, // Override with index-based ID for UI editing
       account_id: null, // Credit card transactions don't have account_id

@@ -10,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/domains/ui-system/components/select';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
 import { useBulkUpdateTransactions } from '@/domains/transactions/hooks/use-bulk-update-transactions';
 import type {
@@ -19,7 +18,6 @@ import type {
 } from '@/domains/transactions/types/types-and-interfaces';
 
 type T_BulkEditableField =
-  | 'tag_ids'
   | 'amount'
   | 'date'
   | 'description'
@@ -35,7 +33,6 @@ interface BulkTransactionActionsProps {
 }
 
 const FIELD_OPTIONS: { value: T_BulkEditableField; label: string }[] = [
-  { value: 'tag_ids', label: 'Tags' },
   { value: 'amount', label: 'Amount' },
   { value: 'date', label: 'Date' },
   { value: 'description', label: 'Description' },
@@ -57,18 +54,16 @@ export const BulkTransactionActions = ({
   onClearSelection,
   onDeleteSelected,
 }: BulkTransactionActionsProps) => {
-  const [field, setField] = useState<T_BulkEditableField>('tag_ids');
+  const [field, setField] = useState<T_BulkEditableField>('amount');
   const [value, setValue] = useState('');
-  const [tagIds, setTagIds] = useState<string[]>([]);
   const { mutate: updateTransactions, isPending: isUpdating } = useBulkUpdateTransactions();
 
-  const changes = useMemo(() => toBulkChanges(field, value, tagIds), [field, value, tagIds]);
+  const changes = useMemo(() => toBulkChanges(field, value), [field, value]);
   const isBusy = isUpdating || isDeleting;
 
   const handleFieldChange = (nextField: T_BulkEditableField) => {
     setField(nextField);
     setValue('');
-    setTagIds([]);
   };
 
   const handleApply = () => {
@@ -124,13 +119,7 @@ export const BulkTransactionActions = ({
         </Select>
 
         <div className="min-w-0 flex-1">
-          <BulkValueEditor
-            field={field}
-            value={value}
-            tagIds={tagIds}
-            onValueChange={setValue}
-            onTagIdsChange={setTagIds}
-          />
+          <BulkValueEditor field={field} value={value} onValueChange={setValue} />
         </div>
 
         <div className="flex items-center gap-2">
@@ -171,29 +160,10 @@ export const BulkTransactionActions = ({
 interface BulkValueEditorProps {
   field: T_BulkEditableField;
   value: string;
-  tagIds: string[];
   onValueChange: (value: string) => void;
-  onTagIdsChange: (tagIds: string[]) => void;
 }
 
-const BulkValueEditor = ({
-  field,
-  value,
-  tagIds,
-  onValueChange,
-  onTagIdsChange,
-}: BulkValueEditorProps) => {
-  if (field === 'tag_ids') {
-    return (
-      <TagSelector
-        value={tagIds}
-        onValueChange={onTagIdsChange}
-        placeholder="Choose tags"
-        className="w-full"
-      />
-    );
-  }
-
+const BulkValueEditor = ({ field, value, onValueChange }: BulkValueEditorProps) => {
   if (field === 'amount') {
     return (
       <Input
@@ -295,10 +265,8 @@ const BooleanValueSelect = ({
 
 const toBulkChanges = (
   field: T_BulkEditableField,
-  value: string,
-  tagIds: string[]
+  value: string
 ): T_BulkTransactionChanges | null => {
-  if (field === 'tag_ids') return { tag_ids: tagIds };
   if (!value.trim()) return null;
 
   if (field === 'amount') {

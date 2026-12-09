@@ -46,15 +46,13 @@ The codebase uses domain-based architecture organized in `src/domains/`:
 - `accounts/` - Bank accounts, their transactions, income/expenses, and linked credit cards
 - `credit-cards/` - Credit cards, invoices, and statement upload/refinement
 - `transactions/` - Transaction listing, editing, and bulk updates
-- `cashflow/` - Cashflow screens and saved Cashflow views
 - `installments/` - Installment plans and upcoming installments
 - `subscriptions/` - Recurring subscriptions
-- `tags/` - Transaction tags (replaced categories)
 - `vendors/` - Vendor management
 - `broker/` - Investment broker management
 - `investments/` - Investment tracking and data input
 - `dashboard/` - Main dashboard views
-- `settings/` - Settings screen (profile, preferences, tags, vendors, data transfer)
+- `settings/` - Settings screen (profile, preferences, vendors, data transfer)
 - `data-transfer/` - Data export/import API, used from settings
 - `auth/` - Login, registration, sessions, and token refresh
 - `aggregations/` - Empty scaffold, no code yet

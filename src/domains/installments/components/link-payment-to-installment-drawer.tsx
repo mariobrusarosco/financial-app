@@ -382,8 +382,7 @@ const LinkFooter = ({
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Linking marks it as paid
-              {plan.vendor ? `, sets its vendor to ${plan.vendor.name}` : ''} and replaces its tags
-              with the plan&apos;s.
+              {plan.vendor ? ` and sets its vendor to ${plan.vendor.name}` : ''}.
               {amountChanges &&
                 ` This installment's amount will change from ${formatCurrency(installment.amount)} to ${formatCurrency(selectedAmount)}.`}
             </span>

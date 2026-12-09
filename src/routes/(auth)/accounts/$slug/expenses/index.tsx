@@ -7,8 +7,6 @@ const accountExpensesSearchSchema = z.object({
   per_page: z.number().int().positive().optional(),
   amount_min: z.number().optional(),
   amount_max: z.number().optional(),
-  tag_ids: z.array(z.string()).optional(),
-  has_tags: z.boolean().optional(),
   source_ids: z.array(z.string()).optional(),
   description_contains: z.string().optional(),
   is_paid: z.boolean().optional(),

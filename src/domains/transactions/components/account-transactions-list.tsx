@@ -26,7 +26,7 @@ interface AccountTransactionsListProps {
   params: I_AccountTransactionsParams;
   onParamsChange: (params: I_AccountTransactionsParams) => void;
   showMovementTypeFilter?: boolean;
-  // Turns on the account-only filters (account or card, "No tag")
+  // Turns on the account-only filter (account or card)
   accountId?: string;
   query: {
     data?: I_TransactionsResponse;

@@ -21,8 +21,6 @@ import {
   SelectValue,
 } from '@/domains/ui-system/components/select';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
 import { VendorSelector } from '@/domains/vendors/components/vendor-selector';
 import { Input } from '@/domains/ui-system/components/input';
 import { Skeleton } from '@/domains/ui-system/components/skeleton';
@@ -56,7 +54,6 @@ const transactionSchema = z
     date: z.string().min(1, 'Date is required'),
     competence_month: z.string().optional(),
     movement_type: z.enum(['expense', 'income', 'investment', 'transfer'] as const),
-    tag_ids: z.array(z.string()).max(20, 'A transaction can have at most 20 tags'),
     account_id: z.string().optional(),
     credit_card_id: z.string().optional(),
     vendor_id: z.string().optional(),
@@ -77,7 +74,6 @@ interface TransactionFormProps {
   initialValues?: Partial<I_TransactionPayload> & {
     id?: string;
     subscription_id?: string;
-    tags?: I_Tag[];
   };
   onSubmit: (values: I_CreateTransactionForm) => void;
   isEditMode?: boolean;
@@ -133,7 +129,6 @@ export const TransactionForm = ({
       date: initialValues?.date || format(new Date(), 'yyyy-MM-dd'),
       competence_month: initialValues?.competence_month?.slice(0, 7) || '',
       movement_type: initialValues?.movement_type || 'expense',
-      tag_ids: initialValues?.tag_ids ?? [],
       account_id: paymentMethodDefaults.account_id,
       credit_card_id: paymentMethodDefaults.credit_card_id,
       vendor_id: initialValues?.vendor_id || '',
@@ -154,7 +149,6 @@ export const TransactionForm = ({
         date: value.date,
         competence_month: value.competence_month ? `${value.competence_month}-01` : undefined,
         movement_type: value.movement_type,
-        tag_ids: value.tag_ids,
         account_id: paymentMethod.account_id,
         credit_card_id: paymentMethod.credit_card_id,
         vendor_id: value.vendor_id || undefined,
@@ -272,10 +266,7 @@ export const TransactionForm = ({
         <div className="text-xs font-semibold text-muted-foreground/80 tracking-wider uppercase">
           CLASSIFICATION
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <MovementTypeField form={form} />
-          <TagField form={form} historicalTags={initialValues?.tags} />
-        </div>
+        <MovementTypeField form={form} />
       </div>
 
       <div className="border-b border-border/70" />
@@ -536,29 +527,6 @@ const MovementTypeField = ({ form }: { form: TransactionFormApi }) => (
           })}
         </div>
         <FieldErrors errors={field.state.meta.errors} />
-      </div>
-    )}
-  </form.Field>
-);
-
-const TagField = ({
-  form,
-  historicalTags,
-}: {
-  form: TransactionFormApi;
-  historicalTags?: I_Tag[];
-}) => (
-  <form.Field name="tag_ids">
-    {(field: any) => (
-      <div className="min-w-[15rem] flex-1 space-y-1.5">
-        <Label className="block text-xs font-normal text-muted-foreground">Tags</Label>
-        <TagSelector
-          value={Array.isArray(field.state.value) ? field.state.value : []}
-          onValueChange={field.handleChange}
-          historicalTags={historicalTags}
-          placeholder="Select tags…"
-          className="rounded-xl border-input"
-        />
       </div>
     )}
   </form.Field>

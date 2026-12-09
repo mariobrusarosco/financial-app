@@ -53,7 +53,6 @@ export const InvoiceTransactionsRefinementProcess = ({
         is_paid: transaction.is_paid,
         ignored: transaction.ignored ?? false,
         movement_type: transaction.movement_type,
-        tag_ids: transaction.tag_ids ?? [],
         invoice_id: invoice.id,
         invoice_row: transaction.invoice_row,
         competence_month: `${competenceMonth}-01`,

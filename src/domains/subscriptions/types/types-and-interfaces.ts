@@ -1,5 +1,3 @@
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
-
 export type T_BillingCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
 export interface I_Subscription {
@@ -18,8 +16,6 @@ export interface I_Subscription {
   notes?: string;
   is_active: boolean;
   is_paid_this_cycle: boolean;
-  tag_ids: string[];
-  tags: I_Tag[];
   created_at: string;
   updated_at: string;
 }
@@ -35,7 +31,6 @@ export interface I_CreateSubscriptionRequest {
   end_date?: string; // ISO Date string
   notes?: string;
   is_active?: boolean;
-  tag_ids?: string[];
 }
 
 export interface I_UpdateSubscriptionRequest {
@@ -50,8 +45,6 @@ export interface I_UpdateSubscriptionRequest {
   end_date?: string; // ISO Date string
   notes?: string;
   is_active?: boolean;
-  // Replaces the whole set; omit to keep the current tags
-  tag_ids?: string[];
 }
 
 export interface I_SubscriptionResponse {

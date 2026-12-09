@@ -11,8 +11,6 @@ const transactionsSearchSchema = z.object({
   date_to: z.string().optional(),
   amount_min: z.number().optional(),
   amount_max: z.number().optional(),
-  tag_ids: z.array(z.string()).optional(),
-  tag_match: z.enum(['all', 'any']).optional(),
   description_contains: z.string().optional(),
   movement_type: z.enum(['expense', 'income', 'investment', 'transfer']).optional(),
   is_paid: z.boolean().optional(),

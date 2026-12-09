@@ -19,7 +19,6 @@ import { VendorSelector } from '@/domains/vendors/components/vendor-selector';
 import { useAccounts } from '@/domains/accounts/hooks/use-accounts';
 import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
 import * as dateFns from 'date-fns';
 
 const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
@@ -67,18 +66,14 @@ export const SubscriptionForm = ({ initialValues, onSubmit }: SubscriptionFormPr
       is_active: initialValues?.is_active ?? true,
       vendor_id: initialValues?.vendor_id || '',
       payment_source: toPaymentSource(initialValues),
-      tag_ids: initialValues?.tag_ids ?? [],
     },
     onSubmit: async ({ value }) => {
-      const { tag_ids: tagIds, payment_source: paymentSource, ...rest } = value;
-      // When editing, only send tag_ids if they changed: PATCH replaces the whole set
-      const hasTagChanges = !initialValues || !haveSameTagIds(tagIds, initialValues.tag_ids ?? []);
+      const { payment_source: paymentSource, ...rest } = value;
       const submittedValue: I_CreateSubscriptionRequest = {
         ...rest,
         ...fromPaymentSource(paymentSource),
         amount: parseFloat(value.amount.toString()),
         end_date: value.end_date === '' ? undefined : value.end_date,
-        ...(hasTagChanges && { tag_ids: tagIds }),
       } as I_CreateSubscriptionRequest;
       onSubmit(submittedValue);
     },
@@ -315,21 +310,6 @@ export const SubscriptionForm = ({ initialValues, onSubmit }: SubscriptionFormPr
           )}
         />
       </div>
-
-      <form.Field
-        name="tag_ids"
-        children={field => (
-          <div className="space-y-2 md:max-w-xl">
-            <Label>Tags (Optional)</Label>
-            <TagSelector
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              historicalTags={initialValues?.tags}
-              placeholder="Select tags…"
-            />
-          </div>
-        )}
-      />
     </form>
   );
 };
@@ -353,6 +333,3 @@ const fromPaymentSource = (paymentSource: string) => ({
     ? paymentSource.slice(CREDIT_CARD_SOURCE.length)
     : null,
 });
-
-const haveSameTagIds = (left: string[], right: string[]) =>
-  left.length === right.length && left.every(tagId => right.includes(tagId));

@@ -5,7 +5,6 @@ import { TransactionAmount } from '@/domains/transactions/components/transaction
 import { TransactionDate } from '@/domains/transactions/components/transaction/transaction-date';
 import { TransactionIconBadge } from '@/domains/transactions/components/transaction/transaction-icon-badge';
 import { TransactionInfo } from '@/domains/transactions/components/transaction/transaction-info';
-import { TransactionTagsCell } from '@/domains/transactions/components/transaction/transaction-tags-cell';
 import { TransactionForm } from '@/domains/transactions/components/transaction-form';
 import { useTransactionRowActions } from '@/domains/transactions/hooks/use-transaction-row-actions';
 import type {
@@ -24,7 +23,7 @@ import {
 import { cn } from '@/domains/ui-system/utils/index';
 
 /**
- * - `full`: a saved transaction in a list. Edit (drawer), inline tags, ignore and delete.
+ * - `full`: a saved transaction in a list. Edit (drawer), ignore and delete.
  * - `readonly`: a saved transaction shown for context. Clicking the row opens the edit drawer.
  * - `picker`: shown inside a "pick a transaction" flow. No actions; the parent handles selection.
  * - `draft`: not saved yet (statement/invoice import). Edits stay local via the `draft` callbacks.
@@ -87,11 +86,7 @@ export const TransactionRow = ({
       {variant === 'readonly' ? (
         <ReadonlyContent transaction={transaction} />
       ) : (
-        <TransactionContent
-          transaction={transaction}
-          canEditTags={variant === 'full'}
-          isIgnored={isIgnored}
-        />
+        <TransactionContent transaction={transaction} isIgnored={isIgnored} />
       )}
 
       {variant === 'full' && <SavedActions transaction={transaction} />}
@@ -102,11 +97,9 @@ export const TransactionRow = ({
 
 const TransactionContent = ({
   transaction,
-  canEditTags,
   isIgnored,
 }: {
   transaction: I_TransactionResponse;
-  canEditTags: boolean;
   isIgnored: boolean;
 }) => (
   <>
@@ -115,7 +108,6 @@ const TransactionContent = ({
     <div className="grid min-w-0 flex-1 items-center gap-2 md:grid-cols-[minmax(10rem,1fr)_minmax(7rem,0.55fr)_minmax(6rem,auto)] md:gap-5">
       <div className="min-w-0">
         <TransactionInfo description={transaction.description} />
-        <TransactionTagsCell transaction={transaction} canEdit={canEditTags} />
       </div>
 
       <div className="hidden min-w-0 md:block">
@@ -155,7 +147,7 @@ const ReadonlyContent = ({ transaction }: { transaction: I_TransactionResponse }
       aria-label={`Edit ${transaction.description}`}
       className="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <TransactionContent transaction={transaction} canEditTags={false} isIgnored={false} />
+      <TransactionContent transaction={transaction} isIgnored={false} />
     </button>
   );
 };
@@ -338,6 +330,4 @@ const toFormValues = (transaction: I_TransactionResponse) => ({
   is_paid: transaction.is_paid,
   ignored: transaction.ignored,
   movement_type: transaction.movement_type,
-  tag_ids: transaction.tag_ids ?? [],
-  tags: transaction.tags ?? [],
 });

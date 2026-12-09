@@ -1,5 +1,3 @@
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
-
 export type T_TransactionType = 'expense' | 'income' | 'investment' | 'transfer';
 
 // Single transaction payload (data going TO backend)
@@ -17,7 +15,6 @@ export interface I_TransactionPayload {
   is_paid: boolean;
   ignored: boolean;
   movement_type: T_TransactionType;
-  tag_ids?: string[];
 }
 
 // Legacy alias for backward compatibility - will be removed
@@ -43,7 +40,6 @@ export interface I_BulkTransactionRequest {
   amount: number;
   description: string;
   movement_type: T_TransactionType;
-  tag_ids?: string[];
 }
 
 export interface I_BulkTransactionRequestPayload {
@@ -67,7 +63,6 @@ export interface I_BulkTransactionResponse {
 }
 
 export type T_BulkTransactionChanges =
-  | { tag_ids: string[] }
   | { amount: number }
   | { date: string }
   | { description: string }
@@ -99,8 +94,6 @@ export interface I_TransactionResponse {
   amount: string;
   description: string;
   movement_type: T_TransactionType;
-  tag_ids: string[];
-  tags: I_Tag[];
   subscription?: {
     // New
     name: string;
@@ -116,11 +109,6 @@ export interface I_AccountTransactionsParams {
   date_to?: string;
   amount_min?: number;
   amount_max?: number;
-  tag_ids?: string[];
-  tag_match?: 'all' | 'any';
-  exclude_tag_ids?: string[];
-  // GET /accounts/:id/transactions only. false: untagged transactions only
-  has_tags?: boolean;
   // GET /accounts/:id/transactions only. The account's id stands for its own rows; card ids for theirs
   source_ids?: string[];
   description_contains?: string;

@@ -21,8 +21,6 @@ export const AccountOverviewScreen = ({ slug }: AccountOverviewScreenProps) => {
     per_page: search.per_page ?? ITEMS_PER_PAGE,
     amount_min: search.amount_min,
     amount_max: search.amount_max,
-    tag_ids: search.tag_ids,
-    has_tags: search.has_tags,
     source_ids: search.source_ids,
     description_contains: search.description_contains,
     movement_type: search.movement_type,
@@ -41,8 +39,6 @@ export const AccountOverviewScreen = ({ slug }: AccountOverviewScreenProps) => {
         per_page: nextParams.per_page,
         amount_min: nextParams.amount_min,
         amount_max: nextParams.amount_max,
-        tag_ids: nextParams.tag_ids,
-        has_tags: nextParams.has_tags,
         source_ids: nextParams.source_ids,
         description_contains: nextParams.description_contains,
         movement_type: nextParams.movement_type,
@@ -77,7 +73,7 @@ export const AccountOverviewScreen = ({ slug }: AccountOverviewScreenProps) => {
 
   return (
     <div data-ui="account-overview-screen" className="space-y-6">
-      <AccountReportingPeriod description="Balance history, cashflow totals, and transactions follow this range." />
+      <AccountReportingPeriod description="Balance history and transactions follow this range." />
       <AccountOverview slug={slug} />
       <AccountTransactionsList
         params={params}

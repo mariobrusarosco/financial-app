@@ -18,7 +18,6 @@ export const useCreditCardInvoices = (creditCardId: string) => {
         queryKey: GET_CREDIT_CARD_INVOICES_QUERY_KEY(creditCardId),
       });
       void queryClient.invalidateQueries({ queryKey: ['credit-card-transactions'] });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow-summary'] });
     },
     onError: error =>
       handleErrorWithToast(error, { userMessage: 'Could not update the invoice reporting month.' }),

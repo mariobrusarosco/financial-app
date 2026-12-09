@@ -36,7 +36,7 @@ export const TransactionsMainScreen = () => {
     });
   };
   useEffect(function InitTransactionsSearchParamsOnMount() {
-    // Fill in defaults but keep incoming filters (e.g. tag_ids from a Cashflow group link)
+    // Fill in defaults but keep incoming filters from the URL
     void navigate({
       search: prev => ({
         ...prev,

@@ -1,6 +1,6 @@
 ---
 name: demo-feature
-description: Make an animated demo video (MP4) of one feature of Better Call Buffet, at the slower feature pace, using the seeded demo account. Use when someone wants a demo, demo video, walkthrough clip or showcase of a specific feature or screen, e.g. "demo the cashflow views", "make a video of the new subscriptions calendar", "the invoices feature is ready, record a demo". Not for the whole-app overview video (that is demo-overview).
+description: Make an animated demo video (MP4) of one feature of Better Call Buffet, at the slower feature pace, using the seeded demo account. Use when someone wants a demo, demo video, walkthrough clip or showcase of a specific feature or screen, e.g. "demo the investments page", "make a video of the new subscriptions calendar", "the invoices feature is ready, record a demo". Not for the whole-app overview video (that is demo-overview).
 ---
 
 # Demo a feature

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   Building2,
   CheckCircle2,
@@ -19,7 +18,6 @@ import {
   Users,
   WalletCards,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { useDashboard } from '@/domains/dashboard/hooks/use-dashboard';
 import {
   formatCurrencyAmount,
@@ -100,7 +98,6 @@ export const DashboardIndexScreen = () => {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <KeyFigures data={data} states={states} />
-          <CashflowPanel data={data} states={states} />
           <ScheduledPayments data={data} states={states} />
           <VendorPanel data={data} states={states} />
         </div>
@@ -208,10 +205,9 @@ const QuickActions = ({ handlers }: { handlers: DashboardHandlers }) => {
 
 const KeyFigures = ({ data, states }: { data: DashboardData; states: DashboardStates }) => {
   const [primaryBalance, ...otherBalances] = data.balances;
-  const cashflow = data.cashflow;
 
   return (
-    <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2">
+    <section aria-label="Key figures" className="grid gap-4">
       <StatTile
         label="Active account balances"
         isLoading={states.isAccountsLoading}
@@ -232,89 +228,9 @@ const KeyFigures = ({ data, states }: { data: DashboardData; states: DashboardSt
             : `${data.accountCount} active ${data.accountCount === 1 ? 'account' : 'accounts'}`
         }
       />
-      <StatTile
-        label="Net cashflow this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.net_cashflow ?? 0} />}
-      />
-      <StatTile
-        label="Income this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.total_income ?? 0} />}
-      />
-      <StatTile
-        label="Expenses this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.total_expenses ?? 0} />}
-      />
     </section>
   );
 };
-
-const CashflowPanel = ({ data, states }: { data: DashboardData; states: DashboardStates }) => (
-  <section
-    aria-labelledby="cashflow-title"
-    className="rounded-3xl border border-border bg-card p-5 sm:p-6"
-  >
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <h2 id="cashflow-title" className="text-xl font-semibold tracking-[-0.02em] text-foreground">
-        Cashflow: <span className="font-normal text-muted-foreground">This month</span>
-      </h2>
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-4 text-sm text-foreground">
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-[4px] bg-chart-1" /> Income
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-[4px] bg-chart-4" /> Expenses
-          </span>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/cashflow">
-            View cashflow
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Button>
-      </div>
-    </div>
-
-    <div className="mt-6">
-      {states.isCashflowLoading ? (
-        <Skeleton className="h-64 w-full" />
-      ) : states.isCashflowError ? (
-        <DashboardEmptyState message="Cashflow is temporarily unavailable." />
-      ) : data.cashflow?.monthly_data.length ? (
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.cashflow.monthly_data} barGap={6}>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 6" />
-              <XAxis
-                dataKey="month"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                dy={8}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--muted)' }}
-                contentStyle={{
-                  border: '1px solid var(--border)',
-                  borderRadius: '12px',
-                  background: 'var(--popover)',
-                  color: 'var(--popover-foreground)',
-                }}
-              />
-              <Bar dataKey="income" name="Income" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
-              <Bar dataKey="expenses" name="Expenses" fill="var(--chart-4)" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      ) : (
-        <DashboardEmptyState message="No cashflow activity is available for this period." />
-      )}
-    </div>
-  </section>
-);
 
 const ScheduledPayments = ({ data, states }: { data: DashboardData; states: DashboardStates }) => (
   <section aria-labelledby="scheduled-title">
@@ -584,11 +500,6 @@ const RecentTransactions = ({ data, states }: { data: DashboardData; states: Das
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
                         {transaction.description}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {transaction.tags?.length
-                          ? transaction.tags.map(tag => tag.name).join(' · ')
-                          : 'No tags'}
                       </p>
                     </div>
                     <p

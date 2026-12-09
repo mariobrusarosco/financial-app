@@ -9,7 +9,6 @@ const expense = (overrides: Partial<I_TransactionResponse>) =>
     description: 'Expense',
     movement_type: 'expense',
     ignored: false,
-    tags: [],
     ...overrides,
   }) as I_TransactionResponse;
 

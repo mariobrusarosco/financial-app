@@ -37,8 +37,8 @@ function LoginPage() {
             See where your money is going—and what comes next.
           </h1>
           <p className="mt-5 max-w-md text-base leading-7 text-white/65">
-            Accounts, transactions, subscriptions, installments, investments, and cashflow in one
-            focused workspace.
+            Accounts, transactions, subscriptions, installments, and investments in one focused
+            workspace.
           </p>
         </div>
         <p className="relative text-xs text-white/40">Your data. Your decisions.</p>
