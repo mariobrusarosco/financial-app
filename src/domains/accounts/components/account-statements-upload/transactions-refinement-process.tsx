@@ -1,11 +1,11 @@
-import { Button } from '@/domains/ui-system/components/button';
 import { Card } from '@/domains/ui-system/components/card';
-import { TransactionRow } from '@/domains/transactions/components/transaction/transaction-row';
-import { useCreateBulkTransactions } from '@/domains/transactions/hooks/use-create-bulk-transactions';
+import { useImportClassification } from '@/domains/classification/hooks/use-import-classification';
+import { useSavedImportRows } from '@/domains/classification/hooks/use-saved-import-rows';
+import { ImportReviewToolbar } from '@/domains/transactions/components/import-review-toolbar';
+import { ImportReviewSections } from '@/domains/transactions/components/import-review/import-review-sections';
 import { useEditableTransactions } from '@/domains/transactions/hooks/use-editable-transactions';
 import type { I_ParsedAccountStatement } from '@/domains/accounts/api';
-import type { I_CreateTransactionForm } from '@/domains/transactions/types/types-and-interfaces';
-import { useCreateAccountStatement } from '../../hooks/use-create-account-statement';
+import type { I_TransactionResponse } from '@/domains/transactions/types/types-and-interfaces';
 import { useAccount } from '@/domains/accounts/hooks/use-account';
 import { Route } from '@/routes/(auth)/accounts/$slug/statements/upload';
 
@@ -20,118 +20,88 @@ export const TransactionsRefinementProcess = ({
   const accountId = params.slug;
   const { data: account } = useAccount(accountId);
 
+  const { savedRows } = useSavedImportRows('statement', statement?.id);
   const {
-    editableTransactions,
-    selectedTransactions,
-    toogleTransaction,
-    ignoreTransaction,
-    ignoredTransactions,
-    resetRefinement,
+    review,
+    reviewableTransactions,
     transactionInEditMode,
     setTransactionInEditMode,
     triggerEditMode,
     updateTransactionInEditionMode,
-  } = useEditableTransactions({ statement, account });
+  } = useEditableTransactions({ statement, account, savedRows: savedRows.rows });
 
-  const { mutate: createBulkTransactions, isPending: isSavingTransactions } =
-    useCreateBulkTransactions();
+  const classification = useImportClassification({
+    importRef: { kind: 'statement', id: statement?.id },
+    transactions: reviewableTransactions,
+    pendingTransactions: review.pendingTransactions,
+  });
+  const isSavingTransactions = classification.review.isSaving;
 
-  const { createStatement, isLoading: _isCreating } = useCreateAccountStatement();
-
-  const handleCreateStatement = () => {
-    if (statement) {
-      createStatement({
-        account_id: statement.account_id,
-        raw_statement: statement.raw_statement,
-      });
+  // The statement itself was recorded when the file was parsed
+  const saveTransactions = async (transactions: I_TransactionResponse[]) => {
+    try {
+      const savedIds = await classification.review.actions.save(transactions, transaction => ({
+        // A draft's id is its index in the statement
+        statement_id: statement?.id ?? null,
+        statement_row: Number(transaction.id) + 1,
+      }));
+      review.markSaved(savedIds);
+    } catch {
+      // The save hook already showed the error
     }
-  };
-
-  const handleSaveAllTransactions = () => {
-    // Convert to bulk transaction format
-    const transactionForms: I_CreateTransactionForm[] = editableTransactions
-      .map(transaction => ({
-        id: transaction.id,
-        description: transaction.description,
-        amount: parseFloat(transaction.amount),
-        date: transaction.date,
-        account_id: transaction.account_id,
-        credit_card_id: transaction.credit_card_id,
-        broker_id: transaction.broker_id,
-        is_paid: transaction.is_paid,
-        ignored: transaction.ignored ?? false,
-        movement_type: transaction.movement_type,
-        is_deleted: transaction.is_deleted,
-      }))
-      .filter(transaction => !ignoredTransactions.has(transaction.id));
-
-    console.log('transactionForms', transactionForms);
-
-    createBulkTransactions(transactionForms);
-    handleCreateStatement();
-  };
-
-  const handleTransactionIgnored = (transactionId: string) => {
-    ignoreTransaction(transactionId);
-    toogleTransaction(transactionId);
-  };
-
-  const handleResetRefinement = () => {
-    resetRefinement();
   };
 
   if (!statement) {
     return null;
   }
+  if (savedRows.query.isLoading) {
+    return <Card className="p-6 text-sm text-muted-foreground">Loading the statement…</Card>;
+  }
+
+  const hasPending = review.pendingTransactions.length > 0;
 
   return (
     <Card className="p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex items-center justify-between">
         <h3 className="text-lg font-semibold">Transactions</h3>
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
-            {editableTransactions.length} transactions
-          </div>
-
-          <Button onClick={handleResetRefinement} size="sm" variant="outline">
-            Reset
-          </Button>
-
-          <Button
-            onClick={handleSaveAllTransactions}
-            disabled={isSavingTransactions || editableTransactions.length === 0}
-            size="sm"
-            className="bg-positive text-white hover:bg-positive/90"
-          >
-            {isSavingTransactions ? 'Saving...' : 'Save Transactions'}
-          </Button>
+        <div className="rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+          {review.pendingTransactions.length} to review
         </div>
       </div>
 
-      <ul className="space-y-3">
-        {editableTransactions.map(transaction => {
-          const isIgnored = ignoredTransactions.has(transaction.id);
-          const isSelected = selectedTransactions.has(transaction.id);
-          const isEditing = transactionInEditMode?.id === transaction.id;
-
-          return (
-            <TransactionRow
-              key={transaction.id}
-              transaction={transaction}
-              variant="draft"
-              isSelected={isSelected}
-              draft={{
-                isIgnored,
-                isEditing,
-                onIgnore: () => handleTransactionIgnored(transaction.id),
-                onEdit: () => triggerEditMode(transaction),
-                onSave: updateTransactionInEditionMode,
-                onCancelEdit: () => setTransactionInEditMode(null),
-              }}
+      {hasPending ? (
+        <>
+          <div className="mb-3">
+            <ImportReviewToolbar
+              pendingCount={review.pendingTransactions.length}
+              selectedCount={review.selectedTransactions.length}
+              savedCount={review.savedCount}
+              allSelected={review.allSelected}
+              someSelected={review.someSelected}
+              isSaving={isSavingTransactions}
+              onToggleAll={review.toggleAll}
+              onSaveSelected={() => void saveTransactions(review.selectedTransactions)}
+              onSaveAll={() => void saveTransactions(review.pendingTransactions)}
             />
-          );
-        })}
-      </ul>
+          </div>
+          <ImportReviewSections
+            classification={classification}
+            selection={review}
+            editing={{
+              transactionInEditMode,
+              triggerEditMode,
+              updateTransactionInEditionMode,
+              setTransactionInEditMode,
+            }}
+          />
+        </>
+      ) : (
+        <p className="rounded-xl border border-border/70 px-4 py-6 text-center text-sm text-muted-foreground">
+          {review.savedCount > 0
+            ? `All ${review.savedCount} transactions from this statement were saved.`
+            : 'No transactions were found in this statement.'}
+        </p>
+      )}
     </Card>
   );
 };

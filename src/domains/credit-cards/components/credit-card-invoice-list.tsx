@@ -1,6 +1,9 @@
 import { Input } from '@/domains/ui-system/components/input';
 import { Label } from '@/domains/ui-system/components/label';
+import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, FileText, Receipt } from 'lucide-react';
+import { Button } from '@/domains/ui-system/components/button';
+import { CREDIT_CARD_KEYS } from '@/domains/credit-cards/hooks/use-parse-credit-card';
 import { Currency } from '@/domains/ui-system/components/currency';
 import { Skeleton } from '@/domains/ui-system/components/skeleton';
 import { Surface } from '@/domains/global/components/surface';
@@ -32,6 +35,10 @@ const CreditCardInvoiceList = ({ creditCardId, currency }: CreditCardInvoiceList
     actions,
   } = useCreditCardInvoices(creditCardId);
   const sortedInvoices = invoices ? sortInvoicesByDueDate(invoices) : [];
+  const queryClient = useQueryClient();
+  // The upload panel next to this list reviews whatever invoice is in this cache entry
+  const openReview = (invoice: I_CreditCardInvoice) =>
+    queryClient.setQueryData(CREDIT_CARD_KEYS.uploadedInvoice(creditCardId), invoice);
 
   return (
     <Surface size="lg" className="flex flex-col gap-5" data-ui="credit-card-invoice-list">
@@ -73,6 +80,7 @@ const CreditCardInvoiceList = ({ creditCardId, currency }: CreditCardInvoiceList
               currency={currency}
               onCompetenceChange={actions.updateCompetence}
               isUpdating={actions.isUpdating}
+              onReview={() => openReview(invoice)}
             />
           ))}
         </ul>
@@ -86,14 +94,17 @@ const InvoiceItem = ({
   currency,
   onCompetenceChange,
   isUpdating,
+  onReview,
 }: {
   invoice: I_CreditCardInvoice;
   currency?: string;
   onCompetenceChange: (values: { invoiceId: string; month: string }) => void;
   isUpdating: boolean;
+  onReview: () => void;
 }) => {
   const status = STATUS_STYLES[getInvoiceStatus(invoice)];
   const transactionsCount = invoice.raw_invoice.transactions?.length ?? 0;
+  const rowsLeft = transactionsCount - (invoice.saved_row_count ?? transactionsCount);
 
   return (
     <li className="rounded-xl border border-border/80 p-4 transition-colors hover:bg-muted/40">
@@ -152,6 +163,21 @@ const InvoiceItem = ({
         <p className="mt-3 flex items-center gap-1.5 border-t border-border/60 pt-3 text-xs text-muted-foreground">
           <Receipt className="h-3 w-3" />
           {transactionsCount} {transactionsCount === 1 ? 'transaction' : 'transactions'}
+          {rowsLeft > 0 && (
+            <>
+              <span>
+                · {rowsLeft} {rowsLeft === 1 ? 'row' : 'rows'} left to review
+              </span>
+              <Button
+                variant="link"
+                size="sm"
+                className="ml-auto h-auto p-0 text-xs"
+                onClick={onReview}
+              >
+                Review
+              </Button>
+            </>
+          )}
         </p>
       )}
     </li>

@@ -20,7 +20,8 @@ export function CreditCardStatementUpload({ creditCardId }: CreditCardStatementU
     <Surface size="lg" className="min-w-0" data-ui="credit-card-statement-upload">
       <div className="space-y-6">
         <InvoiceUploadProcess creditCardId={creditCardId} />
-        {invoice && <InvoiceTransactionsRefinementProcess invoice={invoice} />}
+        {/* A different invoice starts a fresh review */}
+        {invoice && <InvoiceTransactionsRefinementProcess key={invoice.id} invoice={invoice} />}
       </div>
     </Surface>
   );

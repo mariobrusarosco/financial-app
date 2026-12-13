@@ -15,6 +15,8 @@ export interface I_AccountStatement {
   account_id: string;
   raw_statement: I_AccountRawStatement;
   is_deleted: boolean;
+  // Rows already saved as transactions
+  saved_row_count?: number;
   user_id: string;
   created_at: string;
   updated_at: string;

@@ -14,6 +14,9 @@ const transactionsSearchSchema = z.object({
   description_contains: z.string().optional(),
   movement_type: z.enum(['expense', 'income', 'investment', 'transfer']).optional(),
   is_paid: z.boolean().optional(),
+  category_ids: z.array(z.string()).optional(),
+  uncategorized: z.boolean().optional(),
+  person_ids: z.array(z.string()).optional(),
 });
 
 export const Route = createFileRoute('/(auth)/transactions/')({

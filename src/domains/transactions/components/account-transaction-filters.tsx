@@ -22,6 +22,8 @@ import { useAccount } from '@/domains/accounts/hooks/use-account';
 import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
 import { useDebouncedControlledValue } from '@/domains/global/hooks/use-debounced-controlled-value';
 import type { I_AccountTransactionsParams } from '@/domains/transactions/types/types-and-interfaces';
+import { useClassification } from '@/domains/categories/hooks';
+import { groupPath } from '@/domains/categories/utils/tree';
 
 interface AccountTransactionFiltersProps {
   params: I_AccountTransactionsParams;
@@ -76,6 +78,9 @@ export const AccountTransactionFilters = ({
           params.amount_min !== undefined ||
           params.amount_max !== undefined ||
           params.is_paid !== undefined ||
+          (params.category_ids?.length ?? 0) > 0 ||
+          params.uncategorized ||
+          (params.person_ids?.length ?? 0) > 0 ||
           params.sort_by !== 'date' ||
           params.sort_order !== 'desc' ||
           (showMovementTypeFilter && params.movement_type)
@@ -115,6 +120,11 @@ export const AccountTransactionFilters = ({
               />
             )}
 
+            <ClassificationFilter
+              params={params}
+              onChange={changes => onParamsChange({ ...params, ...changes, page: 1 })}
+            />
+
             {showMovementTypeFilter && (
               <TypeFilter
                 value={params.movement_type}
@@ -151,6 +161,80 @@ export const AccountTransactionFilters = ({
         </div>
       </CollapsibleContent>
     </Collapsible>
+  );
+};
+
+const ALL = 'all';
+const UNCATEGORIZED = 'uncategorized';
+
+/** One category (or Uncategorized) and one person. Me also matches transactions with no person. */
+const ClassificationFilter = ({
+  params,
+  onChange,
+}: {
+  params: I_AccountTransactionsParams;
+  onChange: (changes: Partial<I_AccountTransactionsParams>) => void;
+}) => {
+  const { data } = useClassification();
+  const categories = [...(data?.categories ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const groups = data?.groups ?? [];
+  const people = data?.people ?? [];
+
+  const categoryValue = params.uncategorized ? UNCATEGORIZED : (params.category_ids?.[0] ?? ALL);
+  const personValue = params.person_ids?.[0] ?? ALL;
+
+  return (
+    <div className="grid min-w-0 grid-cols-2 gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label className="text-sm font-medium">Category</Label>
+        <Select
+          value={categoryValue}
+          onValueChange={value =>
+            onChange({
+              uncategorized: value === UNCATEGORIZED ? true : undefined,
+              category_ids: value === ALL || value === UNCATEGORIZED ? undefined : [value],
+            })
+          }
+        >
+          <SelectTrigger aria-label="Filter by category">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All</SelectItem>
+            <SelectItem value={UNCATEGORIZED}>Uncategorized</SelectItem>
+            {categories.map(category => (
+              <SelectItem key={category.id} value={category.id}>
+                {category.name}
+                {category.group_id && (
+                  <span className="ml-1.5 text-xs text-muted-foreground">
+                    {groupPath(category.group_id, groups)}
+                  </span>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label className="text-sm font-medium">For</Label>
+        <Select
+          value={personValue}
+          onValueChange={value => onChange({ person_ids: value === ALL ? undefined : [value] })}
+        >
+          <SelectTrigger aria-label="Filter by person">
+            <SelectValue placeholder="Person" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Everyone</SelectItem>
+            {people.map(person => (
+              <SelectItem key={person.id} value={person.id}>
+                {person.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
   );
 };
 

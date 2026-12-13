@@ -16,10 +16,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as authVendorsIndexRouteImport } from './routes/(auth)/vendors/index'
 import { Route as authTransactionsIndexRouteImport } from './routes/(auth)/transactions/index'
 import { Route as authSubscriptionsIndexRouteImport } from './routes/(auth)/subscriptions/index'
+import { Route as authSpendingIndexRouteImport } from './routes/(auth)/spending/index'
 import { Route as authSettingsIndexRouteImport } from './routes/(auth)/settings/index'
 import { Route as authInvestmentsIndexRouteImport } from './routes/(auth)/investments/index'
 import { Route as authInstallmentsIndexRouteImport } from './routes/(auth)/installments/index'
 import { Route as authDashboardIndexRouteImport } from './routes/(auth)/dashboard/index'
+import { Route as authCategoriesIndexRouteImport } from './routes/(auth)/categories/index'
 import { Route as authBrokersIndexRouteImport } from './routes/(auth)/brokers/index'
 import { Route as authAccountsIndexRouteImport } from './routes/(auth)/accounts/index'
 import { Route as authAccountsSlugRouteRouteImport } from './routes/(auth)/accounts/$slug/route'
@@ -73,6 +75,11 @@ const authSubscriptionsIndexRoute = authSubscriptionsIndexRouteImport.update({
   path: '/subscriptions/',
   getParentRoute: () => authRouteRoute,
 } as any)
+const authSpendingIndexRoute = authSpendingIndexRouteImport.update({
+  id: '/spending/',
+  path: '/spending/',
+  getParentRoute: () => authRouteRoute,
+} as any)
 const authSettingsIndexRoute = authSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -91,6 +98,11 @@ const authInstallmentsIndexRoute = authInstallmentsIndexRouteImport.update({
 const authDashboardIndexRoute = authDashboardIndexRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
+  getParentRoute: () => authRouteRoute,
+} as any)
+const authCategoriesIndexRoute = authCategoriesIndexRouteImport.update({
+  id: '/categories/',
+  path: '/categories/',
   getParentRoute: () => authRouteRoute,
 } as any)
 const authBrokersIndexRoute = authBrokersIndexRouteImport.update({
@@ -203,10 +215,12 @@ export interface FileRoutesByFullPath {
   '/accounts/$slug': typeof authAccountsSlugRouteRouteWithChildren
   '/accounts': typeof authAccountsIndexRoute
   '/brokers': typeof authBrokersIndexRoute
+  '/categories': typeof authCategoriesIndexRoute
   '/dashboard': typeof authDashboardIndexRoute
   '/installments': typeof authInstallmentsIndexRoute
   '/investments': typeof authInvestmentsIndexRoute
   '/settings': typeof authSettingsIndexRoute
+  '/spending': typeof authSpendingIndexRoute
   '/subscriptions': typeof authSubscriptionsIndexRoute
   '/transactions': typeof authTransactionsIndexRoute
   '/vendors': typeof authVendorsIndexRoute
@@ -232,10 +246,12 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/accounts': typeof authAccountsIndexRoute
   '/brokers': typeof authBrokersIndexRoute
+  '/categories': typeof authCategoriesIndexRoute
   '/dashboard': typeof authDashboardIndexRoute
   '/installments': typeof authInstallmentsIndexRoute
   '/investments': typeof authInvestmentsIndexRoute
   '/settings': typeof authSettingsIndexRoute
+  '/spending': typeof authSpendingIndexRoute
   '/subscriptions': typeof authSubscriptionsIndexRoute
   '/transactions': typeof authTransactionsIndexRoute
   '/vendors': typeof authVendorsIndexRoute
@@ -263,10 +279,12 @@ export interface FileRoutesById {
   '/(auth)/accounts/$slug': typeof authAccountsSlugRouteRouteWithChildren
   '/(auth)/accounts/': typeof authAccountsIndexRoute
   '/(auth)/brokers/': typeof authBrokersIndexRoute
+  '/(auth)/categories/': typeof authCategoriesIndexRoute
   '/(auth)/dashboard/': typeof authDashboardIndexRoute
   '/(auth)/installments/': typeof authInstallmentsIndexRoute
   '/(auth)/investments/': typeof authInvestmentsIndexRoute
   '/(auth)/settings/': typeof authSettingsIndexRoute
+  '/(auth)/spending/': typeof authSpendingIndexRoute
   '/(auth)/subscriptions/': typeof authSubscriptionsIndexRoute
   '/(auth)/transactions/': typeof authTransactionsIndexRoute
   '/(auth)/vendors/': typeof authVendorsIndexRoute
@@ -295,10 +313,12 @@ export interface FileRouteTypes {
     | '/accounts/$slug'
     | '/accounts'
     | '/brokers'
+    | '/categories'
     | '/dashboard'
     | '/installments'
     | '/investments'
     | '/settings'
+    | '/spending'
     | '/subscriptions'
     | '/transactions'
     | '/vendors'
@@ -324,10 +344,12 @@ export interface FileRouteTypes {
     | '/signup'
     | '/accounts'
     | '/brokers'
+    | '/categories'
     | '/dashboard'
     | '/installments'
     | '/investments'
     | '/settings'
+    | '/spending'
     | '/subscriptions'
     | '/transactions'
     | '/vendors'
@@ -354,10 +376,12 @@ export interface FileRouteTypes {
     | '/(auth)/accounts/$slug'
     | '/(auth)/accounts/'
     | '/(auth)/brokers/'
+    | '/(auth)/categories/'
     | '/(auth)/dashboard/'
     | '/(auth)/installments/'
     | '/(auth)/investments/'
     | '/(auth)/settings/'
+    | '/(auth)/spending/'
     | '/(auth)/subscriptions/'
     | '/(auth)/transactions/'
     | '/(auth)/vendors/'
@@ -436,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authSubscriptionsIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
+    '/(auth)/spending/': {
+      id: '/(auth)/spending/'
+      path: '/spending'
+      fullPath: '/spending'
+      preLoaderRoute: typeof authSpendingIndexRouteImport
+      parentRoute: typeof authRouteRoute
+    }
     '/(auth)/settings/': {
       id: '/(auth)/settings/'
       path: '/settings'
@@ -462,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof authDashboardIndexRouteImport
+      parentRoute: typeof authRouteRoute
+    }
+    '/(auth)/categories/': {
+      id: '/(auth)/categories/'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof authCategoriesIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
     '/(auth)/brokers/': {
@@ -652,10 +690,12 @@ interface authRouteRouteChildren {
   authAccountsSlugRouteRoute: typeof authAccountsSlugRouteRouteWithChildren
   authAccountsIndexRoute: typeof authAccountsIndexRoute
   authBrokersIndexRoute: typeof authBrokersIndexRoute
+  authCategoriesIndexRoute: typeof authCategoriesIndexRoute
   authDashboardIndexRoute: typeof authDashboardIndexRoute
   authInstallmentsIndexRoute: typeof authInstallmentsIndexRoute
   authInvestmentsIndexRoute: typeof authInvestmentsIndexRoute
   authSettingsIndexRoute: typeof authSettingsIndexRoute
+  authSpendingIndexRoute: typeof authSpendingIndexRoute
   authSubscriptionsIndexRoute: typeof authSubscriptionsIndexRoute
   authTransactionsIndexRoute: typeof authTransactionsIndexRoute
   authVendorsIndexRoute: typeof authVendorsIndexRoute
@@ -667,10 +707,12 @@ const authRouteRouteChildren: authRouteRouteChildren = {
   authAccountsSlugRouteRoute: authAccountsSlugRouteRouteWithChildren,
   authAccountsIndexRoute: authAccountsIndexRoute,
   authBrokersIndexRoute: authBrokersIndexRoute,
+  authCategoriesIndexRoute: authCategoriesIndexRoute,
   authDashboardIndexRoute: authDashboardIndexRoute,
   authInstallmentsIndexRoute: authInstallmentsIndexRoute,
   authInvestmentsIndexRoute: authInvestmentsIndexRoute,
   authSettingsIndexRoute: authSettingsIndexRoute,
+  authSpendingIndexRoute: authSpendingIndexRoute,
   authSubscriptionsIndexRoute: authSubscriptionsIndexRoute,
   authTransactionsIndexRoute: authTransactionsIndexRoute,
   authVendorsIndexRoute: authVendorsIndexRoute,

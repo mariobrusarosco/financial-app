@@ -5,6 +5,7 @@ import { accountsApi, I_ParsedAccountStatement } from '@/domains/accounts/api';
 import * as React from 'react';
 import { handleErrorWithToast } from '@/domains/global/utils/error-handler';
 import { GET_UPLOADED_STATEMENT_QUERY_KEY } from '../api/keys';
+import { GET_ACCOUNT_STATEMENTS_QUERY_KEY } from './use-account-statements';
 import { captureHandledError } from '@/config/observability';
 
 export const useParseAccountStatement = (accountId: string) => {
@@ -33,6 +34,8 @@ export const useParseAccountStatement = (accountId: string) => {
       queryClient.setQueryData(GET_UPLOADED_STATEMENT_QUERY_KEY(accountId), data);
       // Invalidate queries to trigger re-renders for components with enabled: false
       void queryClient.invalidateQueries({ queryKey: GET_UPLOADED_STATEMENT_QUERY_KEY(accountId) });
+      // Parsing records the statement, so the history list has a new entry
+      void queryClient.invalidateQueries({ queryKey: GET_ACCOUNT_STATEMENTS_QUERY_KEY(accountId) });
     },
     onError: error => {
       handleErrorWithToast(error, {

@@ -6,6 +6,7 @@ import { AccountActionsCard } from '@/domains/settings/components/account-action
 import { PreferencesCard } from '@/domains/settings/components/preferences-card';
 import { VendorsCard } from '@/domains/settings/components/vendors-card';
 import { DataTransferCard } from '@/domains/settings/components/data-transfer-card';
+import { SuggestionStatsCard } from '@/domains/classification/components/suggestion-stats-card';
 
 export const SettingsMainScreen = () => {
   const { user } = useAuth();
@@ -24,7 +25,10 @@ export const SettingsMainScreen = () => {
           <PreferencesCard />
           <AccountActionsCard />
         </div>
-        <DataTransferCard />
+        <div className="space-y-5">
+          <DataTransferCard />
+          <SuggestionStatsCard />
+        </div>
       </div>
     </div>
   );

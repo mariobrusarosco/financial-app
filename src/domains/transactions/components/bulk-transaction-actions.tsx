@@ -12,6 +12,8 @@ import {
 } from '@/domains/ui-system/components/select';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
 import { useBulkUpdateTransactions } from '@/domains/transactions/hooks/use-bulk-update-transactions';
+import { CategoryPicker } from '@/domains/categories/components/category-picker';
+import { PersonPicker } from '@/domains/categories/components/person-picker';
 import type {
   T_BulkTransactionChanges,
   T_TransactionType,
@@ -23,7 +25,12 @@ type T_BulkEditableField =
   | 'description'
   | 'movement_type'
   | 'is_paid'
-  | 'ignored';
+  | 'ignored'
+  | 'category_id'
+  | 'person_id';
+
+// Picked "Uncategorized" or "Me": a real choice that clears the field
+const CLEAR_VALUE = 'none';
 
 interface BulkTransactionActionsProps {
   transactionIds: string[];
@@ -39,6 +46,8 @@ const FIELD_OPTIONS: { value: T_BulkEditableField; label: string }[] = [
   { value: 'movement_type', label: 'Movement type' },
   { value: 'is_paid', label: 'Payment status' },
   { value: 'ignored', label: 'Ignored status' },
+  { value: 'category_id', label: 'Category' },
+  { value: 'person_id', label: 'Person' },
 ];
 
 const MOVEMENT_TYPE_OPTIONS: { value: T_TransactionType; label: string }[] = [
@@ -214,6 +223,16 @@ const BulkValueEditor = ({ field, value, onValueChange }: BulkValueEditorProps) 
     );
   }
 
+  if (field === 'category_id' || field === 'person_id') {
+    const Picker = field === 'category_id' ? CategoryPicker : PersonPicker;
+    return (
+      <Picker
+        value={value === CLEAR_VALUE ? '' : value}
+        onChange={id => onValueChange(id || CLEAR_VALUE)}
+      />
+    );
+  }
+
   if (field === 'is_paid') {
     return (
       <BooleanValueSelect
@@ -278,6 +297,8 @@ const toBulkChanges = (
   if (field === 'ignored') return { ignored: value === 'true' };
   if (field === 'movement_type') return { movement_type: value as T_TransactionType };
   if (field === 'date') return { date: value };
+  if (field === 'category_id') return { category_id: value === CLEAR_VALUE ? null : value };
+  if (field === 'person_id') return { person_id: value === CLEAR_VALUE ? null : value };
 
   return { description: value.trim() };
 };

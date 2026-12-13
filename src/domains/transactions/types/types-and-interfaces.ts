@@ -12,6 +12,9 @@ export interface I_TransactionPayload {
   credit_card_id?: string;
   broker_id?: string;
   vendor_id?: string;
+  // null clears it: no category is "Uncategorized", no person is "Me"
+  category_id?: string | null;
+  person_id?: string | null;
   is_paid: boolean;
   ignored: boolean;
   movement_type: T_TransactionType;
@@ -40,6 +43,10 @@ export interface I_BulkTransactionRequest {
   amount: number;
   description: string;
   movement_type: T_TransactionType;
+  vendor_id?: string | null;
+  // null: uncategorized / no person (Me)
+  category_id?: string | null;
+  person_id?: string | null;
 }
 
 export interface I_BulkTransactionRequestPayload {
@@ -68,7 +75,9 @@ export type T_BulkTransactionChanges =
   | { description: string }
   | { movement_type: T_TransactionType }
   | { is_paid: boolean }
-  | { ignored: boolean };
+  | { ignored: boolean }
+  | { category_id: string | null }
+  | { person_id: string | null };
 
 export interface I_BulkUpdateTransactionsRequest {
   transaction_ids: string[];
@@ -84,6 +93,8 @@ export interface I_TransactionResponse {
   credit_card_id?: string;
   credit_card_name?: string | null;
   vendor_id?: string;
+  category_id?: string | null;
+  person_id?: string | null;
   is_deleted: boolean;
   is_paid: boolean;
   ignored: boolean;
@@ -122,6 +133,11 @@ export interface I_AccountTransactionsParams {
   // competence: card rows match the range by invoice month, as the account Overview counts them
   card_date_basis?: 'transaction' | 'competence';
   subscription_id?: string;
+  category_ids?: string[];
+  // true: transactions with no category (with category_ids: those too)
+  uncategorized?: boolean;
+  // Me also matches transactions with no person
+  person_ids?: string[];
 }
 
 // Collection transactions response (data coming FROM backend)

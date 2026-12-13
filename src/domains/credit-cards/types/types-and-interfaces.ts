@@ -79,6 +79,8 @@ export interface I_CreditCardInvoice {
   broker_id: string;
   raw_invoice: I_CreditCardRawInvoice;
   competence_month?: string | null;
+  // Rows already saved as transactions
+  saved_row_count?: number;
   is_deleted: boolean;
   is_paid: boolean;
   user_id: string;

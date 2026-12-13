@@ -3,6 +3,9 @@ import { CardDescription, CardTitle } from '@/domains/ui-system/components/card'
 import { Surface } from '@/domains/global/components/surface';
 import { Button } from '@/domains/ui-system/components/button';
 import { FileText, DollarSign, Download, Upload } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { GET_UPLOADED_STATEMENT_QUERY_KEY } from '@/domains/accounts/api/keys';
 import { useAccountStatements } from '@/domains/accounts/hooks/use-account-statements';
 import { I_AccountStatement } from '@/domains/accounts/api';
 
@@ -12,6 +15,13 @@ interface AccountStatementsHistoryProps {
 
 export const AccountStatementsHistory = ({ accountId }: AccountStatementsHistoryProps) => {
   const { data: statements, isLoading: isLoadingStatements } = useAccountStatements(accountId);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  // The upload tab reviews whatever statement is in this cache entry
+  const openReview = (statement: I_AccountStatement) => {
+    queryClient.setQueryData(GET_UPLOADED_STATEMENT_QUERY_KEY(accountId), statement);
+    void navigate({ to: '/accounts/$slug/statements/upload', params: { slug: accountId } });
+  };
 
   return (
     <Surface className="flex-1" data-ui="account-statements-history">
@@ -65,10 +75,11 @@ export const AccountStatementsHistory = ({ accountId }: AccountStatementsHistory
 
                 {statement.raw_statement.transactions &&
                   statement.raw_statement.transactions.length > 0 && (
-                    <div className="mt-3 pt-3 border-t">
+                    <div className="mt-3 flex items-center gap-1 pt-3 border-t">
                       <span className="text-xs text-muted-foreground">
                         {statement.raw_statement.transactions.length} transactions
                       </span>
+                      <RowsLeft statement={statement} onReview={() => openReview(statement)} />
                     </div>
                   )}
               </div>
@@ -97,5 +108,27 @@ export const AccountStatementsHistory = ({ accountId }: AccountStatementsHistory
         )}
       </div>
     </Surface>
+  );
+};
+
+const RowsLeft = ({
+  statement,
+  onReview,
+}: {
+  statement: I_AccountStatement;
+  onReview: () => void;
+}) => {
+  const total = statement.raw_statement.transactions.length;
+  const left = total - (statement.saved_row_count ?? total);
+  if (left <= 0) return null;
+  return (
+    <>
+      <span className="text-xs text-muted-foreground">
+        · {left} {left === 1 ? 'row' : 'rows'} left to review
+      </span>
+      <Button variant="link" size="sm" className="ml-auto h-auto p-0 text-xs" onClick={onReview}>
+        Review
+      </Button>
+    </>
   );
 };

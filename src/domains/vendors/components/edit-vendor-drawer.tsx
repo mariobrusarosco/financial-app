@@ -14,6 +14,7 @@ import { useUpdateVendor } from '../hooks';
 import { vendorsApi } from '../api/vendors.api';
 import { VENDORS_QUERY_KEYS } from '../api/keys';
 import { VendorForm } from './vendor-form';
+import { VendorImportSettings } from './vendor-import-settings';
 import type { I_Vendor } from '../types/types-and-interfaces';
 
 export const EditVendorDrawer = () => {
@@ -89,6 +90,7 @@ export const EditVendorDrawer = () => {
           initialValues={vendor as unknown as I_Vendor}
           onSubmit={handleSubmit}
         />
+        <VendorImportSettings vendor={vendor as unknown as I_Vendor} />
       </DrawerLayoutBody>
       <DrawerLayoutFooter>
         <DrawerLayoutCancel />

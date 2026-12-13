@@ -31,9 +31,7 @@ import { cn } from '@/domains/ui-system/utils/index';
 export type T_TransactionRowVariant = 'full' | 'readonly' | 'picker' | 'draft';
 
 export interface I_TransactionRowDraftActions {
-  isIgnored: boolean;
   isEditing: boolean;
-  onIgnore: () => void;
   onEdit: () => void;
   onSave: (updates: Partial<I_TransactionResponse> & { id: string }) => void;
   onCancelEdit: () => void;
@@ -60,7 +58,7 @@ export const TransactionRow = ({
     return <DraftEditor transaction={transaction} draft={draft} />;
   }
 
-  const isIgnored = transaction.ignored || Boolean(draft?.isIgnored);
+  const isIgnored = transaction.ignored;
 
   return (
     <li
@@ -262,11 +260,6 @@ const DraftActions = ({ draft }: { draft: I_TransactionRowDraftActions }) => (
     <ActionButton label="Edit transaction" onClick={draft.onEdit}>
       <Edit className="h-4 w-4" />
     </ActionButton>
-    {!draft.isIgnored && (
-      <ActionButton label="Ignore transaction" onClick={draft.onIgnore}>
-        <EyeOff className="h-4 w-4" />
-      </ActionButton>
-    )}
   </div>
 );
 
@@ -287,6 +280,9 @@ const DraftEditor = ({
       movement_type: values.movement_type,
       account_id: values.account_id,
       credit_card_id: values.credit_card_id,
+      vendor_id: values.vendor_id,
+      category_id: values.category_id,
+      person_id: values.person_id,
       is_paid: values.is_paid,
       ignored: values.ignored,
     });
@@ -327,6 +323,8 @@ const toFormValues = (transaction: I_TransactionResponse) => ({
   account_id: transaction.account_id ?? undefined,
   credit_card_id: transaction.credit_card_id ?? undefined,
   vendor_id: transaction.vendor_id ?? undefined,
+  category_id: transaction.category_id ?? undefined,
+  person_id: transaction.person_id ?? undefined,
   is_paid: transaction.is_paid,
   ignored: transaction.ignored,
   movement_type: transaction.movement_type,

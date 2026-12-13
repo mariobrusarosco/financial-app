@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { GET_CREDIT_CARD_INVOICES_QUERY_KEY } from '@/domains/credit-cards/api/keys';
 import { creditCardApi } from '@/domains/credit-cards/api/credit-cards.api';
+import { useImportReview } from '@/domains/transactions/hooks/use-import-review';
 import type { I_TransactionResponse } from '@/domains/transactions/types/types-and-interfaces';
 import type { I_CreditCardInvoiceResponse } from '@/domains/credit-cards/types/types-and-interfaces';
 
@@ -9,10 +10,13 @@ export const useEditableCreditCardTransactions = ({
   invoice,
   creditCardId,
   brokerId,
+  savedRows,
 }: {
   invoice: I_CreditCardInvoiceResponse | undefined;
   creditCardId: string;
   brokerId?: string;
+  // Invoice rows already saved
+  savedRows?: number[];
 }) => {
   console.log('💾 useEditableCreditCardTransactions - invoice:', invoice);
   console.log(
@@ -52,11 +56,20 @@ export const useEditableCreditCardTransactions = ({
     })) || []
   );
 
-  const [selectedTransactions, setSelectedTransactions] = useState(new Set<string>());
-  const [ignoredTransactions, setIgnoredTransactions] = useState(new Set<string>());
   const [transactionInEditMode, setTransactionInEditMode] = useState<I_TransactionResponse | null>(
     null
   );
+  const alreadySavedIds = useMemo(() => {
+    const rows = new Set(savedRows ?? []);
+    return editableTransactions
+      .filter(transaction => transaction.invoice_row && rows.has(transaction.invoice_row))
+      .map(transaction => transaction.id);
+  }, [editableTransactions, savedRows]);
+  const review = useImportReview(editableTransactions, alreadySavedIds);
+  const reviewableTransactions = useMemo(() => {
+    const saved = new Set(alreadySavedIds);
+    return editableTransactions.filter(transaction => !saved.has(transaction.id));
+  }, [editableTransactions, alreadySavedIds]);
 
   const triggerEditMode = (transaction: I_TransactionResponse) => {
     setTransactionInEditMode(transaction);
@@ -73,61 +86,31 @@ export const useEditableCreditCardTransactions = ({
     setTransactionInEditMode(null);
   };
 
-  const ignoreTransaction = useCallback((id: string) => {
-    setIgnoredTransactions(prev => {
-      const newSet = new Set(prev);
-      newSet.add(id);
-      return newSet;
-    });
-  }, []);
-
-  const toggleTransaction = useCallback((id: string) => {
-    setTransactionInEditMode(null);
-    setSelectedTransactions(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
-  }, []);
-
-  const resetRefinement = useCallback(() => {
-    setIgnoredTransactions(new Set());
-    setSelectedTransactions(new Set());
-  }, []);
-
-  const selectedNet =
-    editableTransactions.reduce((total, transaction) => {
-      if (ignoredTransactions.has(transaction.id)) return total;
-      const cents = Math.round(Number(transaction.amount) * 100);
-      return total + (transaction.movement_type === 'income' ? -cents : cents);
-    }, 0) / 100;
-
   // Derived states
-  const inSelectionMode = selectedTransactions.size > 0;
   const inEditionMode = transactionInEditMode !== null;
 
   return {
-    selectedNet,
+    selectedNet: getInvoiceNet(review.selectedTransactions),
+    pendingNet: getInvoiceNet(review.pendingTransactions),
     competenceMonth,
     setCompetenceMonth,
     saveCompetence: competenceMutation.mutateAsync,
     isSavingCompetence: competenceMutation.isPending,
-    ignoredTransactions,
-    toggleTransaction,
+    review,
     editableTransactions,
-    selectedTransactions,
-    setSelectedTransactions,
+    // Rows not saved before this review opened: the ones to suggest for
+    reviewableTransactions,
     updateTransactionInEditionMode,
     transactionInEditMode,
     setTransactionInEditMode,
-    ignoreTransaction,
-    resetRefinement,
     triggerEditMode,
-    inSelectionMode,
     inEditionMode,
   };
 };
+
+// What the rows add to the invoice: purchases raise it, refunds (income) lower it
+const getInvoiceNet = (transactions: I_TransactionResponse[]) =>
+  transactions.reduce((total, transaction) => {
+    const cents = Math.round(Number(transaction.amount) * 100);
+    return total + (transaction.movement_type === 'income' ? -cents : cents);
+  }, 0) / 100;

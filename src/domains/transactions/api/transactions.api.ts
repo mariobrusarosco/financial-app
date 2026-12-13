@@ -98,6 +98,9 @@ export const transformFormToBulkRequest = (
     competence_month: transaction.competence_month,
     invoice_id: transaction.invoice_id,
     invoice_row: transaction.invoice_row,
+    vendor_id: transaction.vendor_id || null,
+    category_id: transaction.category_id || null,
+    person_id: transaction.person_id || null,
   }));
 };
 
