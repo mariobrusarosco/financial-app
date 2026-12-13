@@ -9,10 +9,11 @@ import { Label } from '@/domains/ui-system/components/label';
 import { EyeIcon, EyeOffIcon, Loader2 } from 'lucide-react';
 import type { I_LoginRequest } from '@/domains/auth/types/auth.types';
 
-// Local dev points at a local backend with its own account; deployed builds keep the public demo account.
-const DEMO_CREDENTIALS = import.meta.env.DEV
-  ? { email: 'mario_local@gmail.com', password: '9xH2Wlm0dC21ad' }
-  : { email: 'user@example.com', password: 'password123' };
+// A local .env can point these at the local backend's account; deployed builds show the public demo account.
+const DEMO_CREDENTIALS = {
+  email: import.meta.env.VITE_DEMO_EMAIL || 'user@example.com',
+  password: import.meta.env.VITE_DEMO_PASSWORD || 'password123',
+};
 
 export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);

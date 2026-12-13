@@ -22,8 +22,6 @@ const buildSubscription = (overrides: Partial<I_Subscription> = {}): I_Subscript
   next_due_date: TRAINER_DUE_DATE,
   is_active: true,
   is_paid_this_cycle: true,
-  tag_ids: [],
-  tags: [],
   created_at: '2026-01-10T12:00:00',
   updated_at: '2026-01-10T12:00:00',
   ...overrides,

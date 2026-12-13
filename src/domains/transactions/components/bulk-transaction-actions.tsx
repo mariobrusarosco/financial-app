@@ -10,22 +10,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/domains/ui-system/components/select';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
 import { useBulkUpdateTransactions } from '@/domains/transactions/hooks/use-bulk-update-transactions';
+import { CategoryPicker } from '@/domains/categories/components/category-picker';
+import { PersonPicker } from '@/domains/categories/components/person-picker';
 import type {
   T_BulkTransactionChanges,
   T_TransactionType,
 } from '@/domains/transactions/types/types-and-interfaces';
 
 type T_BulkEditableField =
-  | 'tag_ids'
   | 'amount'
   | 'date'
   | 'description'
   | 'movement_type'
   | 'is_paid'
-  | 'ignored';
+  | 'ignored'
+  | 'category_id'
+  | 'person_id';
+
+// Picked "Uncategorized" or "Me": a real choice that clears the field
+const CLEAR_VALUE = 'none';
 
 interface BulkTransactionActionsProps {
   transactionIds: string[];
@@ -35,13 +40,14 @@ interface BulkTransactionActionsProps {
 }
 
 const FIELD_OPTIONS: { value: T_BulkEditableField; label: string }[] = [
-  { value: 'tag_ids', label: 'Tags' },
   { value: 'amount', label: 'Amount' },
   { value: 'date', label: 'Date' },
   { value: 'description', label: 'Description' },
   { value: 'movement_type', label: 'Movement type' },
   { value: 'is_paid', label: 'Payment status' },
   { value: 'ignored', label: 'Ignored status' },
+  { value: 'category_id', label: 'Category' },
+  { value: 'person_id', label: 'Person' },
 ];
 
 const MOVEMENT_TYPE_OPTIONS: { value: T_TransactionType; label: string }[] = [
@@ -57,18 +63,16 @@ export const BulkTransactionActions = ({
   onClearSelection,
   onDeleteSelected,
 }: BulkTransactionActionsProps) => {
-  const [field, setField] = useState<T_BulkEditableField>('tag_ids');
+  const [field, setField] = useState<T_BulkEditableField>('amount');
   const [value, setValue] = useState('');
-  const [tagIds, setTagIds] = useState<string[]>([]);
   const { mutate: updateTransactions, isPending: isUpdating } = useBulkUpdateTransactions();
 
-  const changes = useMemo(() => toBulkChanges(field, value, tagIds), [field, value, tagIds]);
+  const changes = useMemo(() => toBulkChanges(field, value), [field, value]);
   const isBusy = isUpdating || isDeleting;
 
   const handleFieldChange = (nextField: T_BulkEditableField) => {
     setField(nextField);
     setValue('');
-    setTagIds([]);
   };
 
   const handleApply = () => {
@@ -124,13 +128,7 @@ export const BulkTransactionActions = ({
         </Select>
 
         <div className="min-w-0 flex-1">
-          <BulkValueEditor
-            field={field}
-            value={value}
-            tagIds={tagIds}
-            onValueChange={setValue}
-            onTagIdsChange={setTagIds}
-          />
+          <BulkValueEditor field={field} value={value} onValueChange={setValue} />
         </div>
 
         <div className="flex items-center gap-2">
@@ -171,29 +169,10 @@ export const BulkTransactionActions = ({
 interface BulkValueEditorProps {
   field: T_BulkEditableField;
   value: string;
-  tagIds: string[];
   onValueChange: (value: string) => void;
-  onTagIdsChange: (tagIds: string[]) => void;
 }
 
-const BulkValueEditor = ({
-  field,
-  value,
-  tagIds,
-  onValueChange,
-  onTagIdsChange,
-}: BulkValueEditorProps) => {
-  if (field === 'tag_ids') {
-    return (
-      <TagSelector
-        value={tagIds}
-        onValueChange={onTagIdsChange}
-        placeholder="Choose tags"
-        className="w-full"
-      />
-    );
-  }
-
+const BulkValueEditor = ({ field, value, onValueChange }: BulkValueEditorProps) => {
   if (field === 'amount') {
     return (
       <Input
@@ -241,6 +220,16 @@ const BulkValueEditor = ({
           ))}
         </SelectContent>
       </Select>
+    );
+  }
+
+  if (field === 'category_id' || field === 'person_id') {
+    const Picker = field === 'category_id' ? CategoryPicker : PersonPicker;
+    return (
+      <Picker
+        value={value === CLEAR_VALUE ? '' : value}
+        onChange={id => onValueChange(id || CLEAR_VALUE)}
+      />
     );
   }
 
@@ -295,10 +284,8 @@ const BooleanValueSelect = ({
 
 const toBulkChanges = (
   field: T_BulkEditableField,
-  value: string,
-  tagIds: string[]
+  value: string
 ): T_BulkTransactionChanges | null => {
-  if (field === 'tag_ids') return { tag_ids: tagIds };
   if (!value.trim()) return null;
 
   if (field === 'amount') {
@@ -310,6 +297,8 @@ const toBulkChanges = (
   if (field === 'ignored') return { ignored: value === 'true' };
   if (field === 'movement_type') return { movement_type: value as T_TransactionType };
   if (field === 'date') return { date: value };
+  if (field === 'category_id') return { category_id: value === CLEAR_VALUE ? null : value };
+  if (field === 'person_id') return { person_id: value === CLEAR_VALUE ? null : value };
 
   return { description: value.trim() };
 };

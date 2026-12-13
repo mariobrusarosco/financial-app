@@ -15,16 +15,15 @@ import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as authVendorsIndexRouteImport } from './routes/(auth)/vendors/index'
 import { Route as authTransactionsIndexRouteImport } from './routes/(auth)/transactions/index'
-import { Route as authTagsIndexRouteImport } from './routes/(auth)/tags/index'
 import { Route as authSubscriptionsIndexRouteImport } from './routes/(auth)/subscriptions/index'
+import { Route as authSpendingIndexRouteImport } from './routes/(auth)/spending/index'
 import { Route as authSettingsIndexRouteImport } from './routes/(auth)/settings/index'
 import { Route as authInvestmentsIndexRouteImport } from './routes/(auth)/investments/index'
 import { Route as authInstallmentsIndexRouteImport } from './routes/(auth)/installments/index'
 import { Route as authDashboardIndexRouteImport } from './routes/(auth)/dashboard/index'
-import { Route as authCashflowIndexRouteImport } from './routes/(auth)/cashflow/index'
+import { Route as authCategoriesIndexRouteImport } from './routes/(auth)/categories/index'
 import { Route as authBrokersIndexRouteImport } from './routes/(auth)/brokers/index'
 import { Route as authAccountsIndexRouteImport } from './routes/(auth)/accounts/index'
-import { Route as authCashflowExpensesRouteImport } from './routes/(auth)/cashflow/expenses'
 import { Route as authAccountsSlugRouteRouteImport } from './routes/(auth)/accounts/$slug/route'
 import { Route as authBrokersCreateIndexRouteImport } from './routes/(auth)/brokers/create/index'
 import { Route as authAccountsCreateIndexRouteImport } from './routes/(auth)/accounts/create/index'
@@ -71,14 +70,14 @@ const authTransactionsIndexRoute = authTransactionsIndexRouteImport.update({
   path: '/transactions/',
   getParentRoute: () => authRouteRoute,
 } as any)
-const authTagsIndexRoute = authTagsIndexRouteImport.update({
-  id: '/tags/',
-  path: '/tags/',
-  getParentRoute: () => authRouteRoute,
-} as any)
 const authSubscriptionsIndexRoute = authSubscriptionsIndexRouteImport.update({
   id: '/subscriptions/',
   path: '/subscriptions/',
+  getParentRoute: () => authRouteRoute,
+} as any)
+const authSpendingIndexRoute = authSpendingIndexRouteImport.update({
+  id: '/spending/',
+  path: '/spending/',
   getParentRoute: () => authRouteRoute,
 } as any)
 const authSettingsIndexRoute = authSettingsIndexRouteImport.update({
@@ -101,9 +100,9 @@ const authDashboardIndexRoute = authDashboardIndexRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => authRouteRoute,
 } as any)
-const authCashflowIndexRoute = authCashflowIndexRouteImport.update({
-  id: '/cashflow/',
-  path: '/cashflow/',
+const authCategoriesIndexRoute = authCategoriesIndexRouteImport.update({
+  id: '/categories/',
+  path: '/categories/',
   getParentRoute: () => authRouteRoute,
 } as any)
 const authBrokersIndexRoute = authBrokersIndexRouteImport.update({
@@ -114,11 +113,6 @@ const authBrokersIndexRoute = authBrokersIndexRouteImport.update({
 const authAccountsIndexRoute = authAccountsIndexRouteImport.update({
   id: '/accounts/',
   path: '/accounts/',
-  getParentRoute: () => authRouteRoute,
-} as any)
-const authCashflowExpensesRoute = authCashflowExpensesRouteImport.update({
-  id: '/cashflow/expenses',
-  path: '/cashflow/expenses',
   getParentRoute: () => authRouteRoute,
 } as any)
 const authAccountsSlugRouteRoute = authAccountsSlugRouteRouteImport.update({
@@ -219,16 +213,15 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/accounts/$slug': typeof authAccountsSlugRouteRouteWithChildren
-  '/cashflow/expenses': typeof authCashflowExpensesRoute
   '/accounts': typeof authAccountsIndexRoute
   '/brokers': typeof authBrokersIndexRoute
-  '/cashflow': typeof authCashflowIndexRoute
+  '/categories': typeof authCategoriesIndexRoute
   '/dashboard': typeof authDashboardIndexRoute
   '/installments': typeof authInstallmentsIndexRoute
   '/investments': typeof authInvestmentsIndexRoute
   '/settings': typeof authSettingsIndexRoute
+  '/spending': typeof authSpendingIndexRoute
   '/subscriptions': typeof authSubscriptionsIndexRoute
-  '/tags': typeof authTagsIndexRoute
   '/transactions': typeof authTransactionsIndexRoute
   '/vendors': typeof authVendorsIndexRoute
   '/accounts/$slug/statements': typeof authAccountsSlugStatementsRouteRouteWithChildren
@@ -251,16 +244,15 @@ export interface FileRoutesByTo {
   '/': typeof authRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/cashflow/expenses': typeof authCashflowExpensesRoute
   '/accounts': typeof authAccountsIndexRoute
   '/brokers': typeof authBrokersIndexRoute
-  '/cashflow': typeof authCashflowIndexRoute
+  '/categories': typeof authCategoriesIndexRoute
   '/dashboard': typeof authDashboardIndexRoute
   '/installments': typeof authInstallmentsIndexRoute
   '/investments': typeof authInvestmentsIndexRoute
   '/settings': typeof authSettingsIndexRoute
+  '/spending': typeof authSpendingIndexRoute
   '/subscriptions': typeof authSubscriptionsIndexRoute
-  '/tags': typeof authTagsIndexRoute
   '/transactions': typeof authTransactionsIndexRoute
   '/vendors': typeof authVendorsIndexRoute
   '/accounts/$slug': typeof authAccountsSlugIndexRoute
@@ -285,16 +277,15 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/(auth)/accounts/$slug': typeof authAccountsSlugRouteRouteWithChildren
-  '/(auth)/cashflow/expenses': typeof authCashflowExpensesRoute
   '/(auth)/accounts/': typeof authAccountsIndexRoute
   '/(auth)/brokers/': typeof authBrokersIndexRoute
-  '/(auth)/cashflow/': typeof authCashflowIndexRoute
+  '/(auth)/categories/': typeof authCategoriesIndexRoute
   '/(auth)/dashboard/': typeof authDashboardIndexRoute
   '/(auth)/installments/': typeof authInstallmentsIndexRoute
   '/(auth)/investments/': typeof authInvestmentsIndexRoute
   '/(auth)/settings/': typeof authSettingsIndexRoute
+  '/(auth)/spending/': typeof authSpendingIndexRoute
   '/(auth)/subscriptions/': typeof authSubscriptionsIndexRoute
-  '/(auth)/tags/': typeof authTagsIndexRoute
   '/(auth)/transactions/': typeof authTransactionsIndexRoute
   '/(auth)/vendors/': typeof authVendorsIndexRoute
   '/(auth)/accounts/$slug/statements': typeof authAccountsSlugStatementsRouteRouteWithChildren
@@ -320,16 +311,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/accounts/$slug'
-    | '/cashflow/expenses'
     | '/accounts'
     | '/brokers'
-    | '/cashflow'
+    | '/categories'
     | '/dashboard'
     | '/installments'
     | '/investments'
     | '/settings'
+    | '/spending'
     | '/subscriptions'
-    | '/tags'
     | '/transactions'
     | '/vendors'
     | '/accounts/$slug/statements'
@@ -352,16 +342,15 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
-    | '/cashflow/expenses'
     | '/accounts'
     | '/brokers'
-    | '/cashflow'
+    | '/categories'
     | '/dashboard'
     | '/installments'
     | '/investments'
     | '/settings'
+    | '/spending'
     | '/subscriptions'
-    | '/tags'
     | '/transactions'
     | '/vendors'
     | '/accounts/$slug'
@@ -385,16 +374,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/(auth)/accounts/$slug'
-    | '/(auth)/cashflow/expenses'
     | '/(auth)/accounts/'
     | '/(auth)/brokers/'
-    | '/(auth)/cashflow/'
+    | '/(auth)/categories/'
     | '/(auth)/dashboard/'
     | '/(auth)/installments/'
     | '/(auth)/investments/'
     | '/(auth)/settings/'
+    | '/(auth)/spending/'
     | '/(auth)/subscriptions/'
-    | '/(auth)/tags/'
     | '/(auth)/transactions/'
     | '/(auth)/vendors/'
     | '/(auth)/accounts/$slug/statements'
@@ -465,18 +453,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authTransactionsIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
-    '/(auth)/tags/': {
-      id: '/(auth)/tags/'
-      path: '/tags'
-      fullPath: '/tags'
-      preLoaderRoute: typeof authTagsIndexRouteImport
-      parentRoute: typeof authRouteRoute
-    }
     '/(auth)/subscriptions/': {
       id: '/(auth)/subscriptions/'
       path: '/subscriptions'
       fullPath: '/subscriptions'
       preLoaderRoute: typeof authSubscriptionsIndexRouteImport
+      parentRoute: typeof authRouteRoute
+    }
+    '/(auth)/spending/': {
+      id: '/(auth)/spending/'
+      path: '/spending'
+      fullPath: '/spending'
+      preLoaderRoute: typeof authSpendingIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
     '/(auth)/settings/': {
@@ -507,11 +495,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authDashboardIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
-    '/(auth)/cashflow/': {
-      id: '/(auth)/cashflow/'
-      path: '/cashflow'
-      fullPath: '/cashflow'
-      preLoaderRoute: typeof authCashflowIndexRouteImport
+    '/(auth)/categories/': {
+      id: '/(auth)/categories/'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof authCategoriesIndexRouteImport
       parentRoute: typeof authRouteRoute
     }
     '/(auth)/brokers/': {
@@ -526,13 +514,6 @@ declare module '@tanstack/react-router' {
       path: '/accounts'
       fullPath: '/accounts'
       preLoaderRoute: typeof authAccountsIndexRouteImport
-      parentRoute: typeof authRouteRoute
-    }
-    '/(auth)/cashflow/expenses': {
-      id: '/(auth)/cashflow/expenses'
-      path: '/cashflow/expenses'
-      fullPath: '/cashflow/expenses'
-      preLoaderRoute: typeof authCashflowExpensesRouteImport
       parentRoute: typeof authRouteRoute
     }
     '/(auth)/accounts/$slug': {
@@ -707,16 +688,15 @@ const authAccountsSlugRouteRouteWithChildren =
 
 interface authRouteRouteChildren {
   authAccountsSlugRouteRoute: typeof authAccountsSlugRouteRouteWithChildren
-  authCashflowExpensesRoute: typeof authCashflowExpensesRoute
   authAccountsIndexRoute: typeof authAccountsIndexRoute
   authBrokersIndexRoute: typeof authBrokersIndexRoute
-  authCashflowIndexRoute: typeof authCashflowIndexRoute
+  authCategoriesIndexRoute: typeof authCategoriesIndexRoute
   authDashboardIndexRoute: typeof authDashboardIndexRoute
   authInstallmentsIndexRoute: typeof authInstallmentsIndexRoute
   authInvestmentsIndexRoute: typeof authInvestmentsIndexRoute
   authSettingsIndexRoute: typeof authSettingsIndexRoute
+  authSpendingIndexRoute: typeof authSpendingIndexRoute
   authSubscriptionsIndexRoute: typeof authSubscriptionsIndexRoute
-  authTagsIndexRoute: typeof authTagsIndexRoute
   authTransactionsIndexRoute: typeof authTransactionsIndexRoute
   authVendorsIndexRoute: typeof authVendorsIndexRoute
   authAccountsCreateIndexRoute: typeof authAccountsCreateIndexRoute
@@ -725,16 +705,15 @@ interface authRouteRouteChildren {
 
 const authRouteRouteChildren: authRouteRouteChildren = {
   authAccountsSlugRouteRoute: authAccountsSlugRouteRouteWithChildren,
-  authCashflowExpensesRoute: authCashflowExpensesRoute,
   authAccountsIndexRoute: authAccountsIndexRoute,
   authBrokersIndexRoute: authBrokersIndexRoute,
-  authCashflowIndexRoute: authCashflowIndexRoute,
+  authCategoriesIndexRoute: authCategoriesIndexRoute,
   authDashboardIndexRoute: authDashboardIndexRoute,
   authInstallmentsIndexRoute: authInstallmentsIndexRoute,
   authInvestmentsIndexRoute: authInvestmentsIndexRoute,
   authSettingsIndexRoute: authSettingsIndexRoute,
+  authSpendingIndexRoute: authSpendingIndexRoute,
   authSubscriptionsIndexRoute: authSubscriptionsIndexRoute,
-  authTagsIndexRoute: authTagsIndexRoute,
   authTransactionsIndexRoute: authTransactionsIndexRoute,
   authVendorsIndexRoute: authVendorsIndexRoute,
   authAccountsCreateIndexRoute: authAccountsCreateIndexRoute,

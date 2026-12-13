@@ -26,6 +26,8 @@ interface AccountTransactionsListProps {
   params: I_AccountTransactionsParams;
   onParamsChange: (params: I_AccountTransactionsParams) => void;
   showMovementTypeFilter?: boolean;
+  // Turns on the account-only filter (account or card)
+  accountId?: string;
   query: {
     data?: I_TransactionsResponse;
     isLoading: boolean;
@@ -38,6 +40,7 @@ export const AccountTransactionsList = ({
   params,
   onParamsChange,
   showMovementTypeFilter = true,
+  accountId,
   query,
 }: AccountTransactionsListProps) => {
   const { data: response, isLoading, isError, isPlaceholderData } = query;
@@ -149,6 +152,7 @@ export const AccountTransactionsList = ({
         params={params}
         onParamsChange={onParamsChange}
         showMovementTypeFilter={showMovementTypeFilter}
+        accountId={accountId}
       />
 
       {selectedIds.size > 0 && (

@@ -31,7 +31,6 @@ export const useCreateBulkTransactions = () => {
 
       void queryClient.invalidateQueries({ queryKey: ['credit-card-transactions'] });
       void queryClient.invalidateQueries({ queryKey: ['credit-card-transactions-infinite'] });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow-summary'] });
       // Partial key invalidation for all affected accounts
       if (total_successful > 0) {
         const affectedAccountIds = new Set(

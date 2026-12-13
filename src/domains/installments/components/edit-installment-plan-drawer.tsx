@@ -33,7 +33,6 @@ import type {
   T_InstallmentStatus,
 } from '@/domains/installments/types/types-and-interfaces';
 import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
-import { TagChips } from '@/domains/tags/components/tag-chips';
 import { VendorSelector } from '@/domains/vendors/components/vendor-selector';
 import { Input } from '@/domains/ui-system/components/input';
 import { useUpdateInstallmentPlan } from '../hooks/use-update-installment-plan';
@@ -224,14 +223,6 @@ export const EditInstallmentPlanDrawer = () => {
                 }
               />
               <DetailRow icon={CalendarDays} label="Starts" value={formatDate(plan.start_date)} />
-              {(plan.tags?.length ?? 0) > 0 && (
-                <div className="space-y-1.5">
-                  <dt className="text-xs text-muted-foreground">Tags</dt>
-                  <dd>
-                    <TagChips tags={plan.tags ?? []} maxVisible={6} />
-                  </dd>
-                </div>
-              )}
               {plan.description && (
                 <div className="space-y-1">
                   <dt className="text-xs text-muted-foreground">Notes</dt>

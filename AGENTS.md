@@ -6,11 +6,9 @@ This file provides guidance to coding agents (Claude Code, Codex) when working w
 
 1 - **Understand the Code First:** Do not explain, refactor, or edit code based on pattern-matching alone. Before making changes, understand what the code does, why it exists, which business rule it implements, where the data comes from, and who consumes it. If you cannot explain the code path you are about to change, do not change it yet.
 2 - **Strict Scope Adherence:** Focus exclusively on the user's request. Do not fix unrelated bugs, refactor code, or change naming conventions unless explicitly asked. If you discover a critical issue that blocks the task, or a deviation would add significant value, report it and ask for permission before proceeding.
-3 - **Think Before You Act Adherence:** DO NOT RUSH. Analyze the request, reason through the solution, and plan your steps. If a request is vague, ask for clarification. Only proceed with
-implementation when the path is clear and agreed upon.
-4 - **Verify Assumptions Adherence:** Never guess APIs or library functionality. Always read documentation or search for examples before writing code. "Sloppy solutions" based on assumptions are
+3 - **Verify Assumptions Adherence:** Never guess APIs or library functionality. Always read documentation or search for examples before writing code. "Sloppy solutions" based on assumptions are
 strictly forbidden.
-5 - **Context Awareness Adherence:** Understand the project's existing architecture and conventions before making changes. Your goal is to provide high-quality, integrated code that respects the
+4 - **Context Awareness Adherence:** Understand the project's existing architecture and conventions before making changes. Your goal is to provide high-quality, integrated code that respects the
 current codebase.
 
 ## Most Useful Commands
@@ -46,15 +44,13 @@ The codebase uses domain-based architecture organized in `src/domains/`:
 - `accounts/` - Bank accounts, their transactions, income/expenses, and linked credit cards
 - `credit-cards/` - Credit cards, invoices, and statement upload/refinement
 - `transactions/` - Transaction listing, editing, and bulk updates
-- `cashflow/` - Cashflow screens and saved Cashflow views
 - `installments/` - Installment plans and upcoming installments
 - `subscriptions/` - Recurring subscriptions
-- `tags/` - Transaction tags (replaced categories)
 - `vendors/` - Vendor management
 - `broker/` - Investment broker management
 - `investments/` - Investment tracking and data input
 - `dashboard/` - Main dashboard views
-- `settings/` - Settings screen (profile, preferences, tags, vendors, data transfer)
+- `settings/` - Settings screen (profile, preferences, vendors, data transfer)
 - `data-transfer/` - Data export/import API, used from settings
 - `auth/` - Login, registration, sessions, and token refresh
 - `aggregations/` - Empty scaffold, no code yet

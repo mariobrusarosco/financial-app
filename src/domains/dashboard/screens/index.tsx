@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { format } from 'date-fns';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   Building2,
   CheckCircle2,
+  ChevronDown,
   CircleDollarSign,
   CreditCard,
   FileUp,
@@ -17,7 +18,6 @@ import {
   Users,
   WalletCards,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { useDashboard } from '@/domains/dashboard/hooks/use-dashboard';
 import {
   formatCurrencyAmount,
@@ -26,6 +26,12 @@ import {
 } from '@/domains/global/utils/formatting';
 import { SubscriptionsCalendar } from '@/domains/subscriptions/components/subscriptions-calendar';
 import { Button } from '@/domains/ui-system/components/button';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/domains/ui-system/components/collapsible';
+import { Separator } from '@/domains/ui-system/components/separator';
 import { MoneyValue } from '@/domains/ui-system/components/money-value';
 import { Skeleton } from '@/domains/ui-system/components/skeleton';
 import { StatTile } from '@/domains/ui-system/components/stat-tile';
@@ -37,6 +43,7 @@ type DashboardHandlers = ReturnType<typeof useDashboard>['handlers'];
 
 export const DashboardIndexScreen = () => {
   const { data, states, handlers } = useDashboard();
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(true);
 
   return (
     <div data-testid="dashboard-index-screen" className="space-y-7 pb-8">
@@ -45,19 +52,57 @@ export const DashboardIndexScreen = () => {
         onNewTransaction={handlers.openTransactionCreate}
       />
 
-      <SubscriptionsCalendar />
+      <SubscriptionsCalendar collapsible />
+
+      {/* Same panel, header and collapsing as the charges calendar above */}
+      <Collapsible
+        asChild
+        open={isShortcutsOpen}
+        onOpenChange={setIsShortcutsOpen}
+        className="rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-panel)] sm:p-6"
+      >
+        <section aria-labelledby="shortcuts-title">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="shortcuts-title" className="text-lg font-semibold">
+                Shortcuts
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Start something new or check your card.
+              </p>
+            </div>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={isShortcutsOpen ? 'Collapse shortcuts' : 'Expand shortcuts'}
+              >
+                <ChevronDown
+                  className={cn('h-4 w-4 transition-transform', isShortcutsOpen && 'rotate-180')}
+                />
+              </Button>
+            </CollapsibleTrigger>
+          </header>
+
+          <CollapsibleContent>
+            <Separator className="my-5" />
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <QuickActions handlers={handlers} />
+              <CreditCardPanel data={data} states={states} handlers={handlers} />
+            </div>
+          </CollapsibleContent>
+        </section>
+      </Collapsible>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <KeyFigures data={data} states={states} />
-          <CashflowPanel data={data} states={states} />
-          <QuickActions handlers={handlers} />
           <ScheduledPayments data={data} states={states} />
           <VendorPanel data={data} states={states} />
         </div>
 
         <aside className="space-y-6">
-          <CreditCardPanel data={data} states={states} handlers={handlers} />
           <RecentTransactions data={data} states={states} />
         </aside>
       </div>
@@ -115,7 +160,10 @@ const QuickActions = ({ handlers }: { handlers: DashboardHandlers }) => {
 
   return (
     <section aria-labelledby="quick-actions-title">
-      <SectionHeading id="quick-actions-title" title="Quick actions" />
+      {/* Same height as the "My card" heading row, so the tiles line up with the card */}
+      <div className="flex h-8 items-center">
+        <SectionHeading id="quick-actions-title" title="Quick actions" />
+      </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {actions.map(action => {
           const Icon = action.icon;
@@ -157,10 +205,9 @@ const QuickActions = ({ handlers }: { handlers: DashboardHandlers }) => {
 
 const KeyFigures = ({ data, states }: { data: DashboardData; states: DashboardStates }) => {
   const [primaryBalance, ...otherBalances] = data.balances;
-  const cashflow = data.cashflow;
 
   return (
-    <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2">
+    <section aria-label="Key figures" className="grid gap-4">
       <StatTile
         label="Active account balances"
         isLoading={states.isAccountsLoading}
@@ -181,89 +228,9 @@ const KeyFigures = ({ data, states }: { data: DashboardData; states: DashboardSt
             : `${data.accountCount} active ${data.accountCount === 1 ? 'account' : 'accounts'}`
         }
       />
-      <StatTile
-        label="Net cashflow this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.net_cashflow ?? 0} />}
-      />
-      <StatTile
-        label="Income this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.total_income ?? 0} />}
-      />
-      <StatTile
-        label="Expenses this month"
-        isLoading={states.isCashflowLoading}
-        value={<MoneyValue amount={cashflow?.total_expenses ?? 0} />}
-      />
     </section>
   );
 };
-
-const CashflowPanel = ({ data, states }: { data: DashboardData; states: DashboardStates }) => (
-  <section
-    aria-labelledby="cashflow-title"
-    className="rounded-3xl border border-border bg-card p-5 sm:p-6"
-  >
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <h2 id="cashflow-title" className="text-xl font-semibold tracking-[-0.02em] text-foreground">
-        Cashflow: <span className="font-normal text-muted-foreground">This month</span>
-      </h2>
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-4 text-sm text-foreground">
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-[4px] bg-chart-1" /> Income
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-[4px] bg-chart-4" /> Expenses
-          </span>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/cashflow">
-            View cashflow
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Button>
-      </div>
-    </div>
-
-    <div className="mt-6">
-      {states.isCashflowLoading ? (
-        <Skeleton className="h-64 w-full" />
-      ) : states.isCashflowError ? (
-        <DashboardEmptyState message="Cashflow is temporarily unavailable." />
-      ) : data.cashflow?.monthly_data.length ? (
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.cashflow.monthly_data} barGap={6}>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 6" />
-              <XAxis
-                dataKey="month"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                dy={8}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--muted)' }}
-                contentStyle={{
-                  border: '1px solid var(--border)',
-                  borderRadius: '12px',
-                  background: 'var(--popover)',
-                  color: 'var(--popover-foreground)',
-                }}
-              />
-              <Bar dataKey="income" name="Income" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
-              <Bar dataKey="expenses" name="Expenses" fill="var(--chart-4)" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      ) : (
-        <DashboardEmptyState message="No cashflow activity is available for this period." />
-      )}
-    </div>
-  </section>
-);
 
 const ScheduledPayments = ({ data, states }: { data: DashboardData; states: DashboardStates }) => (
   <section aria-labelledby="scheduled-title">
@@ -437,33 +404,30 @@ const CreditCardPanel = ({
           <Plus className="h-4 w-4" />
         </button>
       </div>
-
       {states.isCreditCardsLoading ? (
-        <Skeleton className="mt-3 aspect-[1.58/1] w-full rounded-3xl" />
+        <Skeleton className="mt-3 h-28 w-full rounded-2xl" />
       ) : creditCard ? (
-        <div className="relative mt-3 aspect-[1.58/1] overflow-hidden rounded-3xl bg-spotlight p-6 text-spotlight-foreground">
-          <div className="absolute -top-16 -right-12 h-48 w-48 rounded-full border-[36px] border-white/10" />
+        // Same height as the quick action tiles next to it
+        <div className="relative mt-3 h-28 overflow-hidden rounded-2xl bg-spotlight px-5 py-4 text-spotlight-foreground">
+          <div className="absolute -top-12 -right-10 h-32 w-32 rounded-full border-[28px] border-white/10" />
           <div className="relative flex h-full flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-white/70">Credit limit</p>
-                <p className="financial-value mt-1 text-xl font-semibold">
+                <p className="financial-value mt-0.5 text-xl font-semibold">
                   {formatCurrencyAmount(creditCard.credit_limit)}
                 </p>
               </div>
-              <WalletCards className="h-6 w-6 text-white/85" />
+              <WalletCards className="h-5 w-5 text-white/85" />
             </div>
-            <div>
-              <p className="font-mono text-base tracking-[0.18em] text-white/90">
-                •••• •••• •••• {creditCard.last_four_digits}
+            <div className="flex items-end justify-between gap-4 text-sm">
+              <p className="min-w-0 truncate">
+                <span className="font-medium">{creditCard.name}</span>
+                <span className="ml-2 font-mono tracking-[0.18em] text-white/80">
+                  •••• {creditCard.last_four_digits}
+                </span>
               </p>
-              <div className="mt-4 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-[0.65rem] tracking-wider text-white/60 uppercase">Card</p>
-                  <p className="mt-0.5 text-sm font-medium">{creditCard.name}</p>
-                </div>
-                <p className="text-sm font-semibold capitalize">{creditCard.brand}</p>
-              </div>
+              <p className="shrink-0 font-semibold capitalize">{creditCard.brand}</p>
             </div>
           </div>
         </div>
@@ -471,7 +435,7 @@ const CreditCardPanel = ({
         <button
           type="button"
           onClick={handlers.openCreditCardCreate}
-          className="mt-3 flex aspect-[1.58/1] w-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-brand/35 bg-pastel-blue/50 text-center transition-colors hover:bg-pastel-blue"
+          className="mt-3 flex h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-brand/35 bg-pastel-blue/50 text-center transition-colors hover:bg-pastel-blue"
         >
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-card text-brand shadow-sm">
             <Plus className="h-5 w-5" />
@@ -536,11 +500,6 @@ const RecentTransactions = ({ data, states }: { data: DashboardData; states: Das
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
                         {transaction.description}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {transaction.tags?.length
-                          ? transaction.tags.map(tag => tag.name).join(' · ')
-                          : 'No tags'}
                       </p>
                     </div>
                     <p

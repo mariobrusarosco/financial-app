@@ -5,7 +5,6 @@ import { TransactionAmount } from '@/domains/transactions/components/transaction
 import { TransactionDate } from '@/domains/transactions/components/transaction/transaction-date';
 import { TransactionIconBadge } from '@/domains/transactions/components/transaction/transaction-icon-badge';
 import { TransactionInfo } from '@/domains/transactions/components/transaction/transaction-info';
-import { TransactionTagsCell } from '@/domains/transactions/components/transaction/transaction-tags-cell';
 import { TransactionForm } from '@/domains/transactions/components/transaction-form';
 import { useTransactionRowActions } from '@/domains/transactions/hooks/use-transaction-row-actions';
 import type {
@@ -24,7 +23,7 @@ import {
 import { cn } from '@/domains/ui-system/utils/index';
 
 /**
- * - `full`: a saved transaction in a list. Edit (drawer), inline tags, ignore and delete.
+ * - `full`: a saved transaction in a list. Edit (drawer), ignore and delete.
  * - `readonly`: a saved transaction shown for context. Clicking the row opens the edit drawer.
  * - `picker`: shown inside a "pick a transaction" flow. No actions; the parent handles selection.
  * - `draft`: not saved yet (statement/invoice import). Edits stay local via the `draft` callbacks.
@@ -32,9 +31,7 @@ import { cn } from '@/domains/ui-system/utils/index';
 export type T_TransactionRowVariant = 'full' | 'readonly' | 'picker' | 'draft';
 
 export interface I_TransactionRowDraftActions {
-  isIgnored: boolean;
   isEditing: boolean;
-  onIgnore: () => void;
   onEdit: () => void;
   onSave: (updates: Partial<I_TransactionResponse> & { id: string }) => void;
   onCancelEdit: () => void;
@@ -61,7 +58,7 @@ export const TransactionRow = ({
     return <DraftEditor transaction={transaction} draft={draft} />;
   }
 
-  const isIgnored = transaction.ignored || Boolean(draft?.isIgnored);
+  const isIgnored = transaction.ignored;
 
   return (
     <li
@@ -87,11 +84,7 @@ export const TransactionRow = ({
       {variant === 'readonly' ? (
         <ReadonlyContent transaction={transaction} />
       ) : (
-        <TransactionContent
-          transaction={transaction}
-          canEditTags={variant === 'full'}
-          isIgnored={isIgnored}
-        />
+        <TransactionContent transaction={transaction} isIgnored={isIgnored} />
       )}
 
       {variant === 'full' && <SavedActions transaction={transaction} />}
@@ -102,11 +95,9 @@ export const TransactionRow = ({
 
 const TransactionContent = ({
   transaction,
-  canEditTags,
   isIgnored,
 }: {
   transaction: I_TransactionResponse;
-  canEditTags: boolean;
   isIgnored: boolean;
 }) => (
   <>
@@ -115,7 +106,6 @@ const TransactionContent = ({
     <div className="grid min-w-0 flex-1 items-center gap-2 md:grid-cols-[minmax(10rem,1fr)_minmax(7rem,0.55fr)_minmax(6rem,auto)] md:gap-5">
       <div className="min-w-0">
         <TransactionInfo description={transaction.description} />
-        <TransactionTagsCell transaction={transaction} canEdit={canEditTags} />
       </div>
 
       <div className="hidden min-w-0 md:block">
@@ -155,7 +145,7 @@ const ReadonlyContent = ({ transaction }: { transaction: I_TransactionResponse }
       aria-label={`Edit ${transaction.description}`}
       className="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <TransactionContent transaction={transaction} canEditTags={false} isIgnored={false} />
+      <TransactionContent transaction={transaction} isIgnored={false} />
     </button>
   );
 };
@@ -270,11 +260,6 @@ const DraftActions = ({ draft }: { draft: I_TransactionRowDraftActions }) => (
     <ActionButton label="Edit transaction" onClick={draft.onEdit}>
       <Edit className="h-4 w-4" />
     </ActionButton>
-    {!draft.isIgnored && (
-      <ActionButton label="Ignore transaction" onClick={draft.onIgnore}>
-        <EyeOff className="h-4 w-4" />
-      </ActionButton>
-    )}
   </div>
 );
 
@@ -295,6 +280,9 @@ const DraftEditor = ({
       movement_type: values.movement_type,
       account_id: values.account_id,
       credit_card_id: values.credit_card_id,
+      vendor_id: values.vendor_id,
+      category_id: values.category_id,
+      person_id: values.person_id,
       is_paid: values.is_paid,
       ignored: values.ignored,
     });
@@ -335,9 +323,9 @@ const toFormValues = (transaction: I_TransactionResponse) => ({
   account_id: transaction.account_id ?? undefined,
   credit_card_id: transaction.credit_card_id ?? undefined,
   vendor_id: transaction.vendor_id ?? undefined,
+  category_id: transaction.category_id ?? undefined,
+  person_id: transaction.person_id ?? undefined,
   is_paid: transaction.is_paid,
   ignored: transaction.ignored,
   movement_type: transaction.movement_type,
-  tag_ids: transaction.tag_ids ?? [],
-  tags: transaction.tags ?? [],
 });

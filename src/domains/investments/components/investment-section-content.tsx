@@ -1,28 +1,16 @@
 import { InvestmentsList } from '@/domains/investments/components/investments-list';
 import { InvestmentBalanceTable } from '@/domains/investments/components/investment-balance-table';
-import { InvestmentAccountsList } from '@/domains/investments/components/investment-accounts-list';
+import { InvestmentDetail } from '@/domains/investments/components/investment-detail';
 import { InvestmentDataInputScreen } from '@/domains/investments/screens/investment-data-input';
 import { useInvestmentSectionContent } from '@/domains/investments/hooks/use-investment-section-content';
-import type { I_InvestmentPortfolio } from '@/domains/investments/types/types-and-interfaces';
 
-export interface I_InvestmentSectionContentProps {
-  selectedInvestment?: I_InvestmentPortfolio | null;
-  onInvestmentClick?: (investment: I_InvestmentPortfolio) => void;
-}
-
-export const InvestmentSectionContent = ({
-  selectedInvestment,
-  onInvestmentClick,
-}: I_InvestmentSectionContentProps) => {
-  const { sectionContent } = useInvestmentSectionContent({ selectedInvestment });
+export const InvestmentSectionContent = () => {
+  const { sectionContent } = useInvestmentSectionContent();
 
   const renderContent = () => {
     switch (sectionContent.type) {
-      case 'accounts':
-        return <InvestmentAccountsList />;
-
       case 'overview':
-        return <InvestmentsList onInvestmentClick={onInvestmentClick} />;
+        return <InvestmentsList />;
 
       case 'history':
         return (
@@ -36,16 +24,10 @@ export const InvestmentSectionContent = ({
         return <InvestmentDataInputScreen />;
 
       case 'individual':
-        return (
-          <InvestmentBalanceTable
-            investmentId={sectionContent.props.investmentId}
-            title={sectionContent.props.title}
-            description={sectionContent.props.description}
-          />
-        );
+        return <InvestmentDetail investmentId={sectionContent.props.investmentId} />;
 
       default:
-        return <InvestmentAccountsList />;
+        return <InvestmentsList />;
     }
   };
 

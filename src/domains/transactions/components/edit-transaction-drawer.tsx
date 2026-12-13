@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, ChevronDown, ChevronUp, Loader2, Save } from 'lucide-react';
 import { getTransactionById } from '@/domains/transactions/api/transactions.api';
 import { TransactionForm } from '@/domains/transactions/components/transaction-form';
@@ -13,7 +13,6 @@ import type {
 import {
   DrawerLayout,
   DrawerLayoutBody,
-  DrawerLayoutFooter,
   DrawerLayoutHeader,
 } from '@/domains/global/components/drawer-layout';
 import { Button } from '@/domains/ui-system/components/button';
@@ -28,6 +27,8 @@ import {
 import { Route } from '@/routes/(auth)/route';
 
 type T_ExitTarget = { type: 'close' } | { type: 'navigate'; transactionId: string };
+// What happens after a successful save: leave the drawer, or keep editing this transaction
+type T_AfterSaveTarget = T_ExitTarget | { type: 'stay' };
 
 export const EditTransactionDrawer = () => {
   const navigate = useNavigate();
@@ -69,7 +70,11 @@ export const EditTransactionDrawer = () => {
   // Where to go once the user resolves the unsaved-changes dialog
   const [pendingExit, setPendingExit] = useState<T_ExitTarget | null>(null);
   // Where to go after a successful save (defaults to closing the drawer)
-  const afterSaveTargetRef = useRef<T_ExitTarget>({ type: 'close' });
+  const afterSaveTargetRef = useRef<T_AfterSaveTarget>({ type: 'close' });
+  // Which header save button started the current save, so only that one shows the spinner
+  const [savingFrom, setSavingFrom] = useState<'stay' | 'close'>('close');
+  // Bumped after a stay-open save: remounts the form so the saved values become its clean baseline
+  const [formVersion, setFormVersion] = useState(0);
 
   const handleClose = () => {
     void navigate({
@@ -111,8 +116,40 @@ export const EditTransactionDrawer = () => {
   };
 
   const { mutate: updateTransaction, isPending: isSaving } = useUpdateTransaction({
-    onSuccess: () => goTo(afterSaveTargetRef.current),
+    onSuccess: () => {
+      const target = afterSaveTargetRef.current;
+      if (target.type === 'stay') {
+        setFormVersion(version => version + 1);
+        return;
+      }
+      goTo(target);
+    },
   });
+
+  // ⌘↑ / ⌘↓ (Ctrl on Windows/Linux) walk the list, same as the header arrows.
+  // Listens on window: moving to another transaction remounts the form, and the focused field
+  // goes with it, so a listener on the drawer would stop hearing keys after the first jump.
+  // Works from inside fields too; unsaved edits still go through the unsaved-changes dialog.
+  // No dependency list: re-subscribes each render so the handler always sees current state.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (event.defaultPrevented || pendingExit || isSaving) return;
+
+      const targetId = event.key === 'ArrowUp' ? previousId : nextId;
+      event.preventDefault();
+      if (targetId) requestExit({ type: 'navigate', transactionId: targetId });
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  const prepareHeaderSave = (type: 'stay' | 'close') => {
+    afterSaveTargetRef.current = { type };
+    setSavingFrom(type);
+  };
 
   const handleSave = (payload: I_TransactionPayload) => {
     if (transactionId) {
@@ -173,42 +210,80 @@ export const EditTransactionDrawer = () => {
             : 'Make changes to your transaction details'
         }
         onClose={() => requestExit({ type: 'close' })}
+        // Save buttons live up here: on narrow screens let them wrap to their own row (right-aligned)
+        // instead of squeezing the title away
+        className="flex-wrap gap-y-3 [&>div:last-child]:ml-auto"
         actions={
-          position && (
-            <div className="flex items-center rounded-lg border border-border bg-card">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  previousId && requestExit({ type: 'navigate', transactionId: previousId })
-                }
-                disabled={!previousId || isSaving}
-                aria-label="Previous transaction"
-                title="Previous transaction"
-                className="h-8 w-8 rounded-r-none p-0"
-              >
-                <ChevronUp className="h-4 w-4" />
-              </Button>
-              <div className="h-4 w-px bg-border" />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => nextId && requestExit({ type: 'navigate', transactionId: nextId })}
-                disabled={!nextId || isSaving}
-                aria-label="Next transaction"
-                title="Next transaction"
-                className="h-8 w-8 rounded-l-none p-0"
-              >
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </div>
-          )
+          <>
+            {position && (
+              <div className="flex items-center rounded-lg border border-border bg-card">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    previousId && requestExit({ type: 'navigate', transactionId: previousId })
+                  }
+                  disabled={!previousId || isSaving}
+                  aria-label="Previous transaction"
+                  aria-keyshortcuts="Meta+ArrowUp Control+ArrowUp"
+                  title="Previous transaction (⌘/Ctrl + ↑)"
+                  className="h-8 w-8 rounded-r-none p-0"
+                >
+                  <ChevronUp className="h-4 w-4" />
+                </Button>
+                <div className="h-4 w-px bg-border" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => nextId && requestExit({ type: 'navigate', transactionId: nextId })}
+                  disabled={!nextId || isSaving}
+                  aria-label="Next transaction"
+                  aria-keyshortcuts="Meta+ArrowDown Control+ArrowDown"
+                  title="Next transaction (⌘/Ctrl + ↓)"
+                  className="h-8 w-8 rounded-l-none p-0"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+            <Button
+              type="submit"
+              form="transaction-form"
+              variant="outline"
+              size="sm"
+              onClick={() => prepareHeaderSave('stay')}
+              disabled={!isDirty || isSaving}
+              aria-label="Save"
+              title="Save and keep editing"
+            >
+              {isSaving && savingFrom === 'stay' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              {/* Icon-only on phones so the header still fits the bottom sheet */}
+              <span className="hidden sm:inline">
+                {isSaving && savingFrom === 'stay' ? 'Saving…' : 'Save'}
+              </span>
+            </Button>
+            <Button
+              type="submit"
+              form="transaction-form"
+              size="sm"
+              onClick={() => prepareHeaderSave('close')}
+              disabled={!isDirty || isSaving}
+            >
+              {isSaving && savingFrom === 'close' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isSaving && savingFrom === 'close' ? 'Saving…' : 'Save & close'}
+            </Button>
+          </>
         }
       />
       <DrawerLayoutBody>
         <TransactionForm
-          // Remount per transaction so prev/next navigation starts from fresh form state
-          key={transaction.id}
+          // Remount per transaction so prev/next navigation starts from fresh form state,
+          // and after a stay-open save so the saved values are no longer "unsaved changes"
+          key={`${transaction.id}:${formVersion}`}
           initialValues={transaction}
           onSubmit={handleSave}
           isEditMode={true}
@@ -216,22 +291,6 @@ export const EditTransactionDrawer = () => {
           onDirtyChange={setIsDirty}
         />
       </DrawerLayoutBody>
-      <DrawerLayoutFooter>
-        <Button type="button" variant="ghost" onClick={() => requestExit({ type: 'close' })}>
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          form="transaction-form"
-          onClick={() => {
-            afterSaveTargetRef.current = { type: 'close' };
-          }}
-          disabled={!isDirty || isSaving}
-        >
-          {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {isSaving ? 'Saving…' : 'Save changes'}
-        </Button>
-      </DrawerLayoutFooter>
 
       <Dialog open={pendingExit !== null} onOpenChange={open => !open && setPendingExit(null)}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">

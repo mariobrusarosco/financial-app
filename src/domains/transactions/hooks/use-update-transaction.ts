@@ -51,7 +51,6 @@ const TRANSACTION_RELATED_QUERY_KEYS: QueryKey[] = [
   ['credit-card-transactions-infinite'],
   ['accounts'],
   ['balance-points'],
-  ['cashflow-summary'],
   ['credit-cards'],
   ['credit_cards'],
 ];

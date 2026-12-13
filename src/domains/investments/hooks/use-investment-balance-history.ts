@@ -2,52 +2,20 @@ import { useQuery } from '@tanstack/react-query';
 import { investmentsApi } from '../api/investments.api';
 import type { I_InvestmentBalanceHistoryParams } from '../types/types-and-interfaces';
 
-// Query key factory
-export const getInvestmentBalanceHistoryQueryKey = (
-  investmentId: string | undefined,
-  params?: I_InvestmentBalanceHistoryParams
-) => ['investment-balance-history', investmentId, params];
+// Base key: invalidating it refreshes every page and filter of the all-investments history
+export const ALL_INVESTMENT_BALANCES_QUERY_KEY = ['all-investment-balances'];
 
 export const getAllInvestmentBalancesQueryKey = (params?: I_InvestmentBalanceHistoryParams) => [
-  'all-investment-balances',
+  ...ALL_INVESTMENT_BALANCES_QUERY_KEY,
   params,
 ];
 
-// Get balance history for specific investment
-export const useInvestmentBalanceHistory = (
-  investmentId: string | undefined,
-  params?: I_InvestmentBalanceHistoryParams
-) => {
-  return useQuery({
-    queryKey: getInvestmentBalanceHistoryQueryKey(investmentId, params),
-    queryFn: () => investmentsApi.getInvestmentBalanceHistory(investmentId!, params),
-    enabled: !!investmentId,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
-};
-
-// Get balance history for all investments
+// Get balance history for all investments, or one with the investment_id filter
 export const useAllInvestmentBalances = (params?: I_InvestmentBalanceHistoryParams) => {
   return useQuery({
     queryKey: getAllInvestmentBalancesQueryKey(params),
     queryFn: () => investmentsApi.getAllInvestmentBalances(params),
     staleTime: 1000 * 60 * 5,
-  });
-};
-
-// Convenience hooks for common use cases
-export const useInvestmentBalanceHistoryWithPagination = (
-  investmentId: string | undefined,
-  page = 1,
-  perPage = 20,
-  filters?: Omit<I_InvestmentBalanceHistoryParams, 'page' | 'per_page'>
-) => {
-  return useInvestmentBalanceHistory(investmentId, {
-    page,
-    per_page: perPage,
-    sort_by: 'date',
-    sort_order: 'desc', // Newest first by default
-    ...filters,
   });
 };
 

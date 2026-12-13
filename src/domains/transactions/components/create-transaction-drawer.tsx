@@ -202,13 +202,12 @@ const Kbd = ({ children }: { children: React.ReactNode }) => (
   </kbd>
 );
 
-/** Keep what usually repeats in a batch (date, type, destination, tags); clear the rest */
+/** Keep what usually repeats in a batch (date, type, destination); clear the rest */
 const getCarryOverSeed = (transaction: I_CreateTransactionForm): T_FormSeed => ({
   date: transaction.date,
   movement_type: transaction.movement_type,
   account_id: transaction.account_id,
   credit_card_id: transaction.credit_card_id,
-  tag_ids: transaction.tag_ids,
   is_paid: transaction.is_paid,
 });
 

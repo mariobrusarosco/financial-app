@@ -1,65 +1,49 @@
 import { useSearch } from '@tanstack/react-router';
-import type { I_InvestmentPortfolio } from '@/domains/investments/types/types-and-interfaces';
 
-export type T_InvestmentSection = 'accounts' | 'overview' | 'history' | 'data-input' | 'individual';
+export type T_InvestmentSection = 'overview' | 'history' | 'data-input' | 'individual';
 
-export interface I_UseInvestmentSectionContentProps {
-  selectedInvestment?: I_InvestmentPortfolio | null;
-}
-
-export const useInvestmentSectionContent = ({
-  selectedInvestment,
-}: I_UseInvestmentSectionContentProps = {}) => {
+export const useInvestmentSectionContent = () => {
   const search = useSearch({ from: '/(auth)/investments/' });
-  const currentSection = (search.section || 'overview') as T_InvestmentSection;
+  // 'accounts' is a legacy alias: the tab is retired and account management
+  // lives in the Accounts domain, so old links land on the overview
+  const rawSection = search.section || 'overview';
+  const currentSection = (
+    rawSection === 'accounts' ? 'overview' : rawSection
+  ) as T_InvestmentSection;
 
   const getSectionContent = () => {
-    switch (currentSection) {
-      case 'accounts':
-        return {
-          type: 'accounts' as const,
-          props: {},
-        };
-      case 'overview':
-        return {
-          type: 'overview' as const,
-          props: {},
-        };
-      case 'history':
-        return {
-          type: 'history' as const,
-          props: {
-            title: 'All Investments Balance History',
-            description: 'Complete history of all your investment balances and movements',
-          },
-        };
-      case 'data-input':
-        return {
-          type: 'data-input' as const,
-          props: {},
-        };
-      case 'individual':
-        if (!selectedInvestment) {
-          // Fallback to accounts if no investment is selected for individual view
-          return {
-            type: 'accounts' as const,
-            props: {},
-          };
-        }
-        return {
-          type: 'individual' as const,
-          props: {
-            investmentId: selectedInvestment.investment.id,
-            title: `${selectedInvestment.investment.name} Balance History`,
-            description: `Balance history and performance for ${selectedInvestment.investment.name}`,
-          },
-        };
-      default:
-        return {
-          type: 'accounts' as const,
-          props: {},
-        };
+    if (currentSection === 'history') {
+      return {
+        type: 'history' as const,
+        props: {
+          title: 'All Investments Balance History',
+          description: 'Complete history of all your investment balances and movements',
+        },
+      };
     }
+
+    if (currentSection === 'data-input') {
+      return {
+        type: 'data-input' as const,
+        props: {},
+      };
+    }
+
+    // Without an investment in the URL (e.g. a stale deep-link) the detail view
+    // has nothing to show, so it falls back to the overview
+    if (currentSection === 'individual' && search.investment) {
+      return {
+        type: 'individual' as const,
+        props: {
+          investmentId: search.investment,
+        },
+      };
+    }
+
+    return {
+      type: 'overview' as const,
+      props: {},
+    };
   };
 
   return {

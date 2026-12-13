@@ -31,16 +31,6 @@ const EditCreditCardDrawer = lazy(() =>
     default: module.EditCreditCardDrawer,
   }))
 );
-const CreateInvestmentDrawer = lazy(() =>
-  import('@/domains/investments/components/create-investment-drawer').then(module => ({
-    default: module.CreateInvestmentDrawer,
-  }))
-);
-const CreateInvestmentDataDrawer = lazy(() =>
-  import('@/domains/investments/components/create-investment-data-drawer').then(module => ({
-    default: module.CreateInvestmentDataDrawer,
-  }))
-);
 const EditTransactionDrawer = lazy(() =>
   import('@/domains/transactions/components/edit-transaction-drawer').then(module => ({
     default: module.EditTransactionDrawer,
@@ -98,8 +88,6 @@ interface GlobalDrawerProps {
     | 'transaction-edit'
     | 'credit-card-create'
     | 'credit-card-edit'
-    | 'investment-create'
-    | 'investment-data-create'
     | 'vendor-create'
     | 'vendor-edit'
     | 'subscription-create'
@@ -119,7 +107,6 @@ const SIDE_SHEET_WIDTHS: Record<GlobalDrawerProps['drawerType'], string> = {
   'broker-create': FORM_WIDTH,
   'credit-card-create': FORM_WIDTH,
   'credit-card-edit': FORM_WIDTH,
-  'investment-create': FORM_WIDTH,
   'vendor-create': FORM_WIDTH,
   'vendor-edit': FORM_WIDTH,
   'subscription-create': FORM_WIDTH,
@@ -127,7 +114,6 @@ const SIDE_SHEET_WIDTHS: Record<GlobalDrawerProps['drawerType'], string> = {
   'transaction-edit': 'data-[vaul-drawer-direction=right]:sm:max-w-3xl',
   'installment-link-payment': 'data-[vaul-drawer-direction=right]:sm:max-w-3xl',
   'transaction-create': WITH_ASIDE_WIDTH,
-  'investment-data-create': WITH_ASIDE_WIDTH,
   'installment-plan-create': WITH_ASIDE_WIDTH,
   'installment-plan-edit': WITH_ASIDE_WIDTH,
 };
@@ -148,6 +134,7 @@ export const GlobalDrawer = ({ drawerType }: GlobalDrawerProps) => {
         delete newSearch.subscriptionId;
         delete newSearch.planId;
         delete newSearch.installmentId;
+        delete newSearch.accountType;
         return newSearch;
       },
     });
@@ -168,10 +155,6 @@ export const GlobalDrawer = ({ drawerType }: GlobalDrawerProps) => {
     DrawerComponent = CreateCreditCardDrawer;
   } else if (drawerType === 'credit-card-edit') {
     DrawerComponent = EditCreditCardDrawer;
-  } else if (drawerType === 'investment-create') {
-    DrawerComponent = CreateInvestmentDrawer;
-  } else if (drawerType === 'investment-data-create') {
-    DrawerComponent = CreateInvestmentDataDrawer;
   } else if (drawerType === 'vendor-create') {
     DrawerComponent = CreateVendorDrawer;
   } else if (drawerType === 'vendor-edit') {

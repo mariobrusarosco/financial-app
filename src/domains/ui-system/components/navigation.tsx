@@ -2,16 +2,17 @@ import { useState, type ComponentType } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import {
   ArrowRightLeft,
-  BarChart3,
   CalendarDays,
   ChevronLeft,
   House,
   LogOut,
   Menu,
   Moon,
+  PieChart,
   PiggyBank,
   Repeat2,
   Settings,
+  Shapes,
   Store,
   Sun,
   TrendingUp,
@@ -44,9 +45,10 @@ const primaryNavigationItems: NavigationItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: House },
   { label: 'Accounts', href: '/accounts', icon: PiggyBank },
   { label: 'Transactions', href: '/transactions', icon: ArrowRightLeft },
-  { label: 'Cashflow', href: '/cashflow', icon: BarChart3 },
+  { label: 'Spending', href: '/spending', icon: PieChart },
   { label: 'Investments', href: '/investments', icon: TrendingUp },
   { label: 'Vendors', href: '/vendors', icon: Store },
+  { label: 'Categories', href: '/categories', icon: Shapes },
 ];
 
 const planningNavigationItems: NavigationItem[] = [

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Investments — UX Redesign Wireframe</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --border: #d4d4d8;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --placeholder: #e5e7eb;
+    --accent: #b45309;
+    --accent-bg: #fffbeb;
+    --accent-border: #f59e0b;
+    --removed: #dc2626;
+    --positive: #16a34a;
+    --negative: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 24px 64px;
+    max-width: 1180px;
+    margin: 0 auto;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h1 { font-size: 22px; letter-spacing: -0.02em; }
+  h2 { font-size: 15px; margin-bottom: 8px; }
+  .sub { color: var(--muted); margin-top: 4px; }
+  .legend {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    margin: 16px 0 24px; padding: 10px 14px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 12px; color: var(--muted); align-items: center;
+  }
+  .legend .swatch { display: inline-block; width: 22px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .sw-keep { background: var(--placeholder); border: 1px solid var(--border); }
+  .sw-new { background: var(--accent-bg); border: 2px dashed var(--accent-border); }
+  .sw-del { background: #fee2e2; border: 1px solid var(--removed); }
+
+  /* before / after strip */
+  .before-after { display: flex; gap: 16px; align-items: stretch; margin-bottom: 24px; flex-wrap: wrap; }
+  .ba-col { flex: 1; min-width: 300px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .ba-col h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+  .ba-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ba-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; }
+  .ba-tab.del { color: var(--removed); text-decoration: line-through; border-color: var(--removed); background: #fef2f2; }
+  .ba-tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .ba-arrow { align-self: center; font-size: 22px; color: var(--muted); }
+  .ba-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* badge */
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent-border); color: #fff;
+    font-size: 11px; font-weight: 700; font-style: normal;
+    vertical-align: 2px; margin-left: 6px; cursor: default;
+  }
+  .callout {
+    border: 1px dashed var(--accent-border); background: var(--accent-bg);
+    color: var(--accent); border-radius: 6px;
+    font-size: 12px; padding: 6px 10px; margin-top: 8px;
+  }
+
+  /* main tab bar */
+  .tabbar {
+    display: flex; gap: 4px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 6px; margin-bottom: 20px; width: fit-content;
+  }
+  .tabbar button {
+    border: none; background: transparent; padding: 8px 18px;
+    border-radius: 999px; font-size: 14px; color: var(--muted); cursor: pointer;
+    font-family: inherit;
+  }
+  .tabbar button.active { background: var(--text); color: #fff; }
+  .tabbar button.drill { border: 1px dashed var(--accent-border); color: var(--accent); }
+  .tabbar button.drill.active { background: var(--accent-border); color: #fff; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .card.new { border: 2px dashed var(--accent-border); }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+
+  .period { display: flex; align-items: center; gap: 12px; }
+  .period .nav { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); }
+  .period .label { font-weight: 600; }
+  .chip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12px; color: var(--muted); background: var(--bg); }
+  .chip.new { border: 2px dashed var(--accent-border); color: var(--accent); background: var(--accent-bg); }
+
+  .kpis { display: flex; gap: 16px; flex-wrap: wrap; }
+  .kpi { flex: 1; min-width: 160px; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+  .kpi .k-label { font-size: 12px; color: var(--muted); }
+  .kpi .k-value { font-size: 20px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+
+  .btn { display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn.primary { background: #b04a4a; border-color: #b04a4a; color: #fff; }
+  .btn.new { border: 2px dashed var(--accent-border); background: var(--accent-bg); color: var(--accent); }
+  .btn.del { color: var(--removed); text-decoration: line-through; border-color: var(--removed); background: #fef2f2; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--placeholder); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--accent-bg); }
+  th.new-col, td.new-col { background: var(--accent-bg); border-left: 2px dashed var(--accent-border); border-right: 2px dashed var(--accent-border); }
+  .pos { color: var(--positive); }
+  .neg { color: var(--negative); }
+  .mono { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .strike { color: var(--removed); text-decoration: line-through; }
+
+  .menu {
+    position: relative; display: inline-block;
+  }
+  .menu-box {
+    margin-top: 6px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    font-size: 13px; min-width: 180px; overflow: hidden;
+  }
+  .menu-box div { padding: 8px 14px; border-bottom: 1px solid var(--placeholder); }
+  .menu-box div:last-child { border-bottom: none; color: var(--removed); }
+  .menu-box div:hover { background: var(--bg); }
+
+  .chart-ph {
+    height: 140px; border: 1px dashed var(--border); border-radius: 8px;
+    background: repeating-linear-gradient(45deg, var(--placeholder), var(--placeholder) 6px, #f3f4f6 6px, #f3f4f6 12px);
+    display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px;
+  }
+  .chart-ph.optional { border: 2px dashed var(--accent-border); background: var(--accent-bg); color: var(--accent); }
+
+  .select-ph { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; background: var(--panel); font-size: 13px; color: var(--text); min-width: 200px; display: inline-flex; justify-content: space-between; gap: 12px; }
+  .select-ph.new { border: 2px dashed var(--accent-border); background: var(--accent-bg); }
+  .select-ph::after { content: "▾"; color: var(--muted); }
+
+  .acct-list { display: flex; flex-direction: column; gap: 6px; }
+  .acct-item { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; background: var(--panel); }
+  .acct-item.sel { border: 2px solid var(--text); background: var(--bg); font-weight: 600; }
+  .acct-item .broker { font-size: 11px; color: var(--muted); }
+
+  .month { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; }
+  .month .m-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .month .m-row { display: flex; justify-content: space-between; color: var(--muted); padding: 1px 0; }
+  .month .m-row span:last-child { color: var(--text); font-variant-numeric: tabular-nums; }
+  .month .nodata { color: var(--muted); font-size: 12px; }
+  .pill { border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; font-size: 11px; color: var(--muted); }
+
+  .form-field { margin-bottom: 14px; }
+  .form-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+  .input-ph { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; background: var(--panel); font-size: 13px; color: var(--text); }
+  .input-ph.new { border: 2px dashed var(--accent-border); background: var(--accent-bg); }
+  .input-ph .prefix { color: var(--muted); margin-right: 6px; }
+
+  .url-chip { font-family: ui-monospace, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; color: var(--muted); display: inline-block; }
+  .crumb { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .crumb b { color: var(--text); }
+
+  .changelog { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 22px; margin-top: 28px; }
+  .changelog h2 { margin-bottom: 12px; }
+  .changelog ol { padding-left: 0; list-style: none; counter-reset: c; }
+  .changelog li { counter-increment: c; display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--placeholder); font-size: 13px; }
+  .changelog li:last-child { border-bottom: none; }
+  .changelog li::before {
+    content: counter(c);
+    flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent-border); color: #fff; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .changelog .phase { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; margin-left: auto; white-space: nowrap; height: fit-content; }
+</style>
+</head>
+<body>
+
+<h1>Investments — proposed UX</h1>
+<p class="sub">Low-fi wireframe · demo data (Dec 2026) · click the tabs to explore · numbered badges map to the change log at the bottom</p>
+
+<div class="legend">
+  <span><span class="swatch sw-keep"></span>Keep as-is</span>
+  <span><span class="swatch sw-new"></span>New / changed</span>
+  <span><span class="swatch sw-del"></span>Removed</span>
+  <span class="muted">All changes are frontend-only — no backend changes.</span>
+</div>
+
+<div class="before-after">
+  <div class="ba-col">
+    <h3>Today — 4 tabs + hidden 5th</h3>
+    <div class="ba-tabs">
+      <span class="ba-tab active">Portfolio Overview</span>
+      <span class="ba-tab del">Investment Accounts</span>
+      <span class="ba-tab">Balance History</span>
+      <span class="ba-tab">Data Input</span>
+      <span class="ba-tab del">individual (hidden, state-only)</span>
+    </div>
+    <p class="ba-note">Accounts duplicates the Overview list and leads to the generic bank-account screen. The hidden “individual” tab is lost on refresh.</p>
+  </div>
+  <div class="ba-arrow">→</div>
+  <div class="ba-col">
+    <h3>Proposed — 3 tabs + URL drill-down <i class="badge">1</i></h3>
+    <div class="ba-tabs">
+      <span class="ba-tab active">Overview</span>
+      <span class="ba-tab">History</span>
+      <span class="ba-tab">Data Input</span>
+    </div>
+    <p class="ba-note">Account management stays in the Accounts domain. Drill-down replaces the hidden tab and survives refresh / deep-links.</p>
+  </div>
+</div>
+
+<div class="tabbar" id="tabbar">
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="history">History</button>
+  <button data-tab="data-input">Data Input</button>
+  <button data-tab="detail" class="drill">Investment detail ↗</button>
+</div>
+<div class="callout" style="margin: -8px 0 18px;">
+  <i class="badge" style="margin:0 6px 0 0;">2</i> Switching tabs keeps <b>from / to</b> in the URL — the reporting period no longer resets to the current month.
+</div>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="panel active" id="panel-overview">
+  <div class="card">
+    <div class="period">
+      <button class="nav">‹</button>
+      <span class="label">December 2026</span>
+      <button class="nav">›</button>
+      <span class="chip">Range ▾</span>
+      <span class="muted" style="font-size:12px;">Balances, growth and performance follow this range.</span>
+    </div>
+  </div>
+
+  <div class="kpis" style="margin-bottom:16px;">
+    <div class="kpi"><div class="k-label">Total Balance</div><div class="k-value mono">R$ 701.398,00</div></div>
+    <div class="kpi"><div class="k-label">Total Growth</div><div class="k-value mono">R$ 3.621,00</div></div>
+    <div class="kpi"><div class="k-label">Overall Performance</div><div class="k-value mono pos">+0.52%</div></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Investment Portfolio</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="btn del">Add Investment</span>
+        <span class="btn del">Add Data</span>
+        <span class="btn primary new">＋ New investment account <i class="badge">3</i></span>
+        <span class="btn new">Update balances → Data Input <i class="badge">4</i></span>
+      </div>
+    </div>
+    <div class="callout" style="margin:0 0 12px;">
+      <b>3</b> Opens the existing account drawer with type preset to <i>investment</i> (works today). &nbsp;
+      <b>4</b> Jumps to Data Input instead of the drawer that POSTs to non-existent endpoints. Both old buttons are removed.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Investment</th><th>Broker</th><th>Last updated</th><th>Current balance</th><th>Growth <i class="badge">7</i></th><th>%</th><th>⋯ <i class="badge">6</i></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="clickable">
+          <td><b>Rico</b> <span class="muted" style="font-size:11px;">↗ click row = open detail</span> <i class="badge">5</i></td>
+          <td>Rico</td><td class="muted">Sep 30, 2026</td><td class="mono">R$ 6.555,00</td><td class="mono muted">R$ 0,00</td><td class="mono muted">0.00%</td>
+          <td>
+            <div class="menu">
+              <span class="btn" style="padding:2px 10px;">⋯</span>
+              <div class="menu-box">
+                <div>View details</div>
+                <div>Update balance</div>
+                <div>Edit account</div>
+                <div>Delete account</div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr class="clickable"><td>BTG Previdência</td><td>BTG</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 11.760,00</td><td class="mono pos">+R$ 30,00</td><td class="mono pos">+0.26%</td><td class="muted">⋯</td></tr>
+        <tr class="clickable"><td>BTG Fundos</td><td>BTG</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 63.971,00</td><td class="mono pos">+R$ 289,00</td><td class="mono pos">+0.45%</td><td class="muted">⋯</td></tr>
+        <tr class="clickable"><td>BTG Renda Fixa</td><td>BTG</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 118.028,00</td><td class="mono pos">+R$ 586,00</td><td class="mono pos">+0.50%</td><td class="muted">⋯</td></tr>
+        <tr class="clickable"><td>Itaú Variável</td><td>Itaú</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 1.341,00</td><td class="mono neg">−R$ 81,00</td><td class="mono neg">−5.72%</td><td class="muted">⋯</td></tr>
+        <tr class="clickable"><td>Nu Investimentos</td><td>Nubank</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 174.512,00</td><td class="mono pos">+R$ 1.037,00</td><td class="mono pos">+0.58%</td><td class="muted">⋯</td></tr>
+        <tr class="clickable"><td>Itaú Renda Fixa</td><td>Itaú</td><td class="muted">Nov 22, 2026</td><td class="mono">R$ 267.340,00</td><td class="mono pos">+R$ 1.447,00</td><td class="mono pos">+0.54%</td><td class="muted">⋯</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <b>5</b> Row click navigates to <span class="url-chip">?section=individual&amp;investment=&lt;id&gt;</span> — URL-based, survives refresh.
+      &nbsp;<b>6</b> The ⋯ menu gets real actions backed by the existing account endpoints (today it is decorative).
+      &nbsp;<b>7</b> Growth / % turn red when negative (today always green).
+    </div>
+  </div>
+
+  <div class="card new">
+    <h2>Portfolio balance over time <i class="badge">11</i></h2>
+    <div class="chart-ph optional">optional · phase 2 · line chart of total balance across the reporting period</div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section class="panel" id="panel-history">
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Balance History</h2>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="select-ph new">All investments <i class="badge">9</i></span>
+        <span class="chip new">Dec 1 – Dec 31, 2026 <i class="badge">10</i></span>
+      </div>
+    </div>
+    <div class="callout" style="margin:0 0 12px;">
+      <b>9</b> Filter by investment — uses the <span class="mono">investment_id</span> param the API already supports.
+      <b>10</b> Honors the reporting period <i>if</i> the API accepts date params (to verify); otherwise the period panel is hidden here instead of silently ignored.
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th class="new-col">Investment <i class="badge">8</i></th><th>Movement</th><th>Balance</th><th>Growth</th><th>%</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="muted">Nov 22, 26</td><td class="new-col"><b>Nu Investimentos</b></td><td><span class="pill">−R$ 4.000,00 withdrawal</span></td><td class="mono">R$ 174.512,00</td><td class="mono pos">+R$ 1.037,00</td><td class="mono pos">+0.58%</td></tr>
+        <tr><td class="muted">Nov 22, 26</td><td class="new-col"><b>Itaú Renda Fixa</b></td><td class="muted">—</td><td class="mono">R$ 267.340,00</td><td class="mono pos">+R$ 1.447,00</td><td class="mono pos">+0.54%</td></tr>
+        <tr><td class="muted">Nov 22, 26</td><td class="new-col"><b>Itaú Prev</b></td><td class="muted">—</td><td class="mono">R$ 32.333,00</td><td class="mono pos">+R$ 172,00</td><td class="mono pos">+0.53%</td></tr>
+        <tr><td class="muted">Nov 22, 26</td><td class="new-col"><b>BTG Renda Fixa</b></td><td class="muted">—</td><td class="mono">R$ 118.028,00</td><td class="mono pos">+R$ 586,00</td><td class="mono pos">+0.50%</td></tr>
+        <tr><td class="muted">Oct 31, 26</td><td class="new-col"><b>Itaú Variável</b></td><td class="muted">—</td><td class="mono">R$ 1.335,00</td><td class="mono neg">−R$ 81,00</td><td class="mono neg">−5.72%</td></tr>
+        <tr><td class="muted">Oct 31, 26</td><td class="new-col"><b>Nu Investimentos</b></td><td><span class="pill">−R$ 500,00 withdrawal</span></td><td class="mono">R$ 177.475,00</td><td class="mono pos">+R$ 450,00</td><td class="mono pos">+0.25%</td></tr>
+        <tr><td class="muted">Oct 27, 26</td><td class="new-col"><b>Nu Investimentos</b></td><td><span class="pill">−R$ 3.500,00 withdrawal</span></td><td class="mono">R$ 177.525,00</td><td class="mono pos">+R$ 1.570,00</td><td class="mono pos">+0.87%</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <b>8</b> The investment name column is the biggest fix: today every row is anonymous. Names are joined client-side from the investments list (same pattern as broker names in Overview). Pagination moves into the URL so it survives tab switches.
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+      <span class="muted" style="font-size:12px;">Showing 1–20 of 124 records</span>
+      <span><span class="btn">← Previous</span> <span class="btn">Next →</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATA INPUT ============ -->
+<section class="panel" id="panel-data-input">
+  <div class="callout" style="margin-bottom:16px;">
+    <i class="badge" style="margin:0 6px 0 0;">12</i> The duplicated “Investment Data Input” page header and the dead “Add New Investment” button are removed — this screen lives inside the shared Investments shell like the other tabs.
+  </div>
+  <div class="row">
+    <div style="width:250px; flex-shrink:0;">
+      <div class="card" style="padding:14px;">
+        <h2>Account <i class="badge">13</i></h2>
+        <div class="acct-list">
+          <div class="acct-item sel"><span>Rico <span class="broker">· Rico</span></span><span class="mono">R$ 6.555</span></div>
+          <div class="acct-item"><span>BTG Previdência <span class="broker">· BTG</span></span><span class="mono">R$ 11.760</span></div>
+          <div class="acct-item"><span>BTG Fundos <span class="broker">· BTG</span></span><span class="mono">R$ 63.971</span></div>
+          <div class="acct-item"><span>BTG Renda Fixa <span class="broker">· BTG</span></span><span class="mono">R$ 118.028</span></div>
+          <div class="acct-item"><span>Nu Investimentos <span class="broker">· Nubank</span></span><span class="mono">R$ 174.512</span></div>
+          <div class="acct-item muted"><span>+ 4 more…</span></div>
+        </div>
+        <div class="callout">Compact selector replaces the 9 large cards. Preselected when arriving from an Overview row or “Update balance”.</div>
+      </div>
+    </div>
+
+    <div class="grow">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">Rico — monthly summary</h2>
+          <span><button class="nav" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--bg);">‹</button> <b class="mono">2026</b> <button class="nav" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--bg);">›</button></span>
+        </div>
+        <div class="month">
+          <div class="m-head"><span>December</span><span class="pill">No data</span></div>
+          <div class="nodata">No balance recorded yet — add one on the right.</div>
+        </div>
+        <div class="month">
+          <div class="m-head"><span>November</span><span class="pill pos">+0.0%</span></div>
+          <div class="m-row"><span>Started with</span><span>R$ 6.555,00</span></div>
+          <div class="m-row"><span>Movements</span><span>R$ 0,00</span></div>
+          <div class="m-row"><span>Ended with</span><span>R$ 6.555,00</span></div>
+        </div>
+        <div class="month">
+          <div class="m-head"><span>October</span><span class="pill pos">+0.0%</span></div>
+          <div class="m-row"><span>Started with</span><span>R$ 6.555,00</span></div>
+          <div class="m-row"><span>Movements</span><span>R$ 0,00</span></div>
+          <div class="m-row"><span>Ended with</span><span>R$ 6.555,00</span></div>
+        </div>
+        <p class="muted" style="font-size:12px;">… 9 more months (existing monthly-summary view, kept)</p>
+      </div>
+    </div>
+
+    <div style="width:290px; flex-shrink:0;">
+      <div class="card new">
+        <h2>Add balance point</h2>
+        <div class="form-field">
+          <label>Date</label>
+          <div class="input-ph new">📅 Dec 2, 2026 <i class="badge">14</i></div>
+        </div>
+        <div class="form-field">
+          <label>Balance</label>
+          <div class="input-ph new"><span class="prefix">R$</span>6.555,00 <i class="badge">15</i></div>
+        </div>
+        <div class="form-field">
+          <label>Note <span class="muted" style="font-weight:400;">· optional</span></label>
+          <div class="input-ph muted">Add a note…</div>
+        </div>
+        <span class="btn primary" style="width:100%; text-align:center;">Save balance point</span>
+        <div class="callout">
+          <b>14</b> App date picker (today: native input). <b>15</b> Currency-prefixed money input, formatted (today: raw <span class="mono strike">6555.00</span> + “BRL”). Same conventions as the transaction form.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DETAIL (drill-down) ============ -->
+<section class="panel" id="panel-detail">
+  <div class="callout" style="margin-bottom:16px;">
+    <i class="badge" style="margin:0 6px 0 0;">5</i> Reached by clicking an Overview row or “View details” — not a peer tab. URL: <span class="url-chip">/investments?section=individual&amp;investment=064ba87a…&amp;from=2026-12-01&amp;to=2026-12-31</span>
+  </div>
+  <div class="crumb">← Investments / <b>Rico</b> <span class="pill">Rico</span></div>
+  <div class="kpis" style="margin-bottom:16px;">
+    <div class="kpi"><div class="k-label">Current balance</div><div class="k-value mono">R$ 6.555,00</div></div>
+    <div class="kpi"><div class="k-label">Growth in period</div><div class="k-value mono muted">R$ 0,00</div></div>
+    <div class="kpi"><div class="k-label">Performance</div><div class="k-value mono muted">0.00%</div></div>
+    <div style="align-self:center;"><span class="btn new">Update balance → Data Input</span></div>
+  </div>
+  <div class="card">
+    <h2>Balance over time</h2>
+    <div class="chart-ph">line chart · balance points across the reporting period (reuses the account-detail chart component)</div>
+  </div>
+  <div class="card">
+    <h2>History — Rico only</h2>
+    <p class="muted" style="font-size:12px; margin-bottom:10px;">The same History table, filtered via the existing <span class="mono">investment_id</span> param.</p>
+    <table>
+      <thead><tr><th>Date</th><th>Movement</th><th>Balance</th><th>Growth</th><th>%</th></tr></thead>
+      <tbody>
+        <tr><td class="muted">Sep 30, 26</td><td class="muted">—</td><td class="mono">R$ 6.555,00</td><td class="mono muted">—</td><td class="mono muted">—</td></tr>
+        <tr><td class="muted">Aug 31, 26</td><td class="muted">—</td><td class="mono">R$ 6.555,00</td><td class="mono muted">R$ 0,00</td><td class="mono muted">0.00%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ CHANGE LOG ============ -->
+<div class="changelog">
+  <h2>Change log</h2>
+  <ol>
+    <li><span><b>Retire the Accounts tab.</b> It duplicates the Overview list; account management lives in the Accounts domain. The hidden state-based “individual” tab is replaced by a URL drill-down.</span><span class="phase">P1</span></li>
+    <li><span><b>Preserve from/to on tab switch</b> — search updater instead of a fresh search object in <span class="mono">investment-section-navigation.tsx</span>.</span><span class="phase">P0</span></li>
+    <li><span><b>“Add Investment” → “New investment account”</b>: opens the working account drawer with type preset to investment. The broken drawer (POST to non-existent endpoint) is removed.</span><span class="phase">P0</span></li>
+    <li><span><b>“Add Data” → “Update balances”</b>: jumps to Data Input. The broken movements/balances drawer is removed.</span><span class="phase">P0</span></li>
+    <li><span><b>URL-driven drill-down</b>: row click navigates to <span class="mono">?section=individual&amp;investment=&lt;id&gt;</span>; survives refresh and deep-links.</span><span class="phase">P0</span></li>
+    <li><span><b>Wire the row ⋯ menu</b> to real account actions: view details, update balance, edit account, delete account.</span><span class="phase">P0</span></li>
+    <li><span><b>Sign-aware colors</b> for growth / % (negative = red).</span><span class="phase">P2</span></li>
+    <li><span><b>Investment name column in History</b> — client-side join from the investments list.</span><span class="phase">P0</span></li>
+    <li><span><b>Investment filter in History</b> — existing <span class="mono">investment_id</span> API param.</span><span class="phase">P0</span></li>
+    <li><span><b>Period-aware History</b> if the API honors date params (verify first); otherwise hide the period panel on this tab.</span><span class="phase">P0</span></li>
+    <li><span><b>Optional portfolio balance chart</b> on Overview.</span><span class="phase">P2</span></li>
+    <li><span><b>Data Input cleanup</b>: remove duplicated page header and dead “Add New Investment” button.</span><span class="phase">P1</span></li>
+    <li><span><b>Compact account selector</b>, preselected when arriving from Overview.</span><span class="phase">P1</span></li>
+    <li><span><b>App date picker</b> instead of the native date input.</span><span class="phase">P1</span></li>
+    <li><span><b>Money input</b> with currency prefix and formatting, matching the transaction form.</span><span class="phase">P1</span></li>
+  </ol>
+</div>
+
+<script>
+  const bar = document.getElementById('tabbar');
+  bar.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-tab]');
+    if (!btn) return;
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + btn.dataset.tab));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>

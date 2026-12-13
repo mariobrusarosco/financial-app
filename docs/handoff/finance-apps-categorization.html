@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How finance apps categorize</title>
+<meta name="claude:search" content="A research explainer on how personal finance apps such as Monarch, YNAB, Copilot, Lunch Money, Quicken, Mobills, Actual Budget and Firefly III organize expenses with categories, tags, splits, rules and owners. It shows the shared model as one exploded transaction, a chart of how deep category trees go, a comparison table and the patterns behind them. A field guide to categories versus tags.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research brief that feeds a product decision
+   IDEA a newspaper graphics-desk spread on how every app files one expense
+   PICTURE one expense taken apart into the slots every app gives it
+   COLOUR ice ground, ink text, hot pink marks the one-category rule
+   TYPE Space Grotesk headings + Inter text
+   LAYOUT finding across the top, exploded expense full width beneath; phone stacks the slots */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--soft:light-dark(#3d5965,#a3c4d1);--line:light-dark(#b3d0db,#20485a);--card:light-dark(#ffffff,#0c3242);--pink:#ff2e7e;--pinkbg:light-dark(#ffe3ee,#4b1631);--pinkink:light-dark(#b0084a,#ffb3cf);--you:light-dark(#06222e,#dff1f7)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:500;text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:500;text-wrap:balance;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.lead{font-size:18px;color:var(--soft);margin-top:16px;max-width:62ch}
+.nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px;font-weight:500}
+.nav a{text-decoration:none}
+.nav a:hover{text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+.tx{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-weight:600;margin-top:28px}
+.tx span{font-weight:400;color:var(--soft);white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px;position:relative}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.slot.one{border:2px solid var(--pink);background:var(--pinkbg)}
+.qty{font-family:"Space Grotesk",sans-serif;font-size:28px;line-height:1;font-weight:700}
+.one .qty{color:var(--pinkink)}
+.slot p{font-size:15px;margin:0}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.chip{display:inline-block;font-size:13px;line-height:20px;padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.one .chip{background:var(--card);border-color:var(--pink)}
+.who{font-size:13px;color:var(--soft)}
+.rules{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:14px 18px;font-size:15px}
+.rules b{font-family:"Space Grotesk",sans-serif}
+.depth{display:grid;gap:10px;margin-top:8px}
+.drow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 16px;align-items:center}
+.dname{font-weight:600;font-size:15px}
+.dbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.blk{width:20px;height:20px;border-radius:4px;background:var(--ink)}
+.blk.fade{opacity:.35}
+.dnote{font-size:13px;color:var(--soft);margin-left:8px}
+.drow.you .blk{background:var(--pink)}
+.drow.you .dname{color:var(--pinkink)}
+@media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.hl{color:var(--pinkink);font-weight:600}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.pat{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 40px}
+.pat p{font-size:16px}
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.gap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.gap p{font-size:15px;margin:0}
+.src{columns:2 300px;column-gap:40px;font-size:14px;padding-left:18px}
+.src li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left;flex:none;max-width:45%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" id="model">
+<div class="wrap">
+<h1>Every major finance app gives an expense exactly one category</h1>
+<p class="lead">Tags, splits, rules and owners sit around that one category. None of the apps below build totals from tags: tags filter, and their totals overlap. Based on each app's own help pages, checked in December 2026.</p>
+<div class="tx">Restaurant <span>R$ 120,00</span><span>Oct 18</span><span>Nubank card</span></div>
+<div class="slots">
+<div class="slot one"><h3>Category</h3><div class="qty">Exactly one</div><p>Where the money counts. Totals and budgets add up because no expense is in two places.</p><div class="ex"><span class="chip">Food › Fun</span></div><div class="who">Every app</div></div>
+<div class="slot"><h3>Tags</h3><div class="qty">Any number</div><p>Labels that cut across categories: trips, projects, people, taxes. Good for filters; a total by tag counts an expense once per tag.</p><div class="ex"><span class="chip">fun</span><span class="chip">trip-rio</span></div><div class="who">Most apps; YNAB has one color flag instead</div></div>
+<div class="slot"><h3>Split</h3><div class="qty">Optional</div><p>One purchase in two places, done by dividing the amount. Each part gets its own category.</p><div class="ex"><span class="chip">R$ 60 Mine</span><span class="chip">R$ 60 Mother</span></div><div class="who">Every app</div></div>
+<div class="slot"><h3>Owner</h3><div class="qty">One, or split</div><p>Who it was for: Shared or one household member. Reports filter by owner; rules can split between owners.</p><div class="ex"><span class="chip">Mother</span></div><div class="who">Monarch only</div></div>
+</div>
+<div class="rules"><b>Rules fill the slots in.</b> They match on merchant or payee, amount or account, then set the category, add tags, rename the merchant, split the transaction or set the owner.</div>
+</div>
+</header>
+<nav class="nav" aria-label="Sections"><a href="#model">Model</a><a href="#depth">Depth</a><a href="#compare">Compare</a><a href="#patterns">Patterns</a><a href="#yours">Your examples</a><a href="#gaps">Where they stop</a><a href="#sources">Sources</a></nav>
+<section class="band" id="depth">
+<div class="wrap">
+<h2>Most apps stop at two levels</h2>
+<p>Usually a group that holds categories, and the categories you assign. Lunch Money says it outright: groups organize categories and can't be assigned to transactions. Your Default view already goes one level deeper than nearly all of them.</p>
+<div class="depth" id="depthChart"></div>
+<p class="note">One square per level. Beancount names accounts like Expenses:Food:Restaurant, with no depth limit.</p>
+</div>
+</section>
+<section class="band" id="compare">
+<div class="wrap">
+<h2>Side by side</h2>
+<div class="scroll"><table class="stack" id="cmp"><thead><tr><th>App</th><th>Category per expense</th><th>Levels</th><th>Tags</th><th>Splits</th><th>Rules can</th><th>Who it's for</th></tr></thead><tbody></tbody></table></div>
+<p class="note">A dash means the app doesn't offer it, or the help pages I checked don't cover it.</p>
+</div>
+</section>
+<section class="band" id="patterns">
+<div class="wrap">
+<h2>The patterns behind them</h2>
+<div class="pat">
+<div><h3>One category per expense, everywhere</h3><p>Monarch: a transaction "can only belong to one category". Lunch Money: "at most one category", and uncategorized is discouraged. Mobills: every expense belongs to a category. A split is the only way to be in two categories, and then each part has one.</p></div>
+<div><h3>Trees stay shallow on purpose</h3><p>Two levels is the norm. Simplifi allows three, Quicken Classic up to 16, plain-text accounting any depth. Quicken's own guide says you rarely need more than one sublevel and suggests tags instead of deeper levels.</p></div>
+<div><h3>Tags cut across, and their totals overlap</h3><p>Many tags per expense, for trips, projects, people or taxes. In a report by tag, an expense with two tags counts under both: Banktivity documents it, and KMyMoney and Quicken users run into it. YNAB has no tags, only one color flag you can name.</p></div>
+<div><h3>Splits divide the amount instead of duplicating it</h3><p>When one purchase belongs in two places, apps split it by amount, each part with its own category, and in Monarch its own owner. Copilot can also spread a split over 3, 6 or 12 months.</p></div>
+<div><h3>Rules do most of the categorizing</h3><p>Conditions on merchant, amount or account; actions that set the category, add tags, rename, split or set the owner. Limits show up at the edges: Lunch Money's tag rules can only add tags, and Firefly III can't mix AND and OR in one rule.</p></div>
+<div><h3>"Who" is rarely its own field</h3><p>Monarch gives every transaction an owner, Shared or one member, filters reports by it and lets rules split between owners; budgets still show the whole household. Elsewhere people are tags: Copilot suggests tagging spend on specific people.</p></div>
+<div><h3>Other angles come from reports, not second trees</h3><p>Each app keeps one category tree. Other views are filters and pivots: Lunch Money's Query Tool breaks spending down by category then tag, or tag then category.</p></div>
+</div>
+</div>
+</section>
+<section class="band" id="yours">
+<div class="wrap">
+<h2>Your examples, recorded the way Monarch does it</h2>
+<p>Names come from your Default view. Monarch's tree has two levels, so Mine and Mother leave the tree and go to the owner field.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Expense</th><th>Category (one)</th><th>Tags (any)</th><th>Owner (one)</th></tr></thead><tbody>
+<tr><td>Restaurant</td><td class="hl">Food › Fun</td><td>fun, if you like</td><td>Mine</td></tr>
+<tr><td>Concert</td><td class="hl">Fun</td><td>fun, if you like</td><td>Mine</td></tr>
+<tr><td>Mother's health plan</td><td class="hl">Health › Health Plan</td><td>none</td><td>Mother</td></tr>
+<tr><td>Condo fee for Mother</td><td class="hl">Home › Condo</td><td>none</td><td>Mother</td></tr>
+<tr><td>Shared pharmacy run</td><td class="hl">Health › Pharmacy</td><td>none</td><td>Split: Mine and Mother</td></tr>
+</tbody></table></div>
+<p class="note">The restaurant and the concert can't collide: each has its one category, whatever tags they carry. "Everything for Mother" is a filter by owner.</p>
+</div>
+</section>
+<section class="band" id="gaps">
+<div class="wrap">
+<h2>Where they all stop</h2>
+<p>None of the apps I checked does these. They're observations to start from, not proposals.</p>
+<div class="gaps">
+<div class="gap"><h3>Several saved trees</h3><p>One category tree per app. A second angle, like By Person, is a filter or a report, never a tree you build and keep.</p></div>
+<div class="gap"><h3>Deep trees</h3><p>Three levels or more is rare: Simplifi and Quicken Classic, and plain-text accounting.</p></div>
+<div class="gap"><h3>Totals from tags</h3><p>No app adds tags up into a tree. Tag totals are always shown as overlapping.</p></div>
+<div class="gap"><h3>A "who" field</h3><p>Only Monarch has one. Everyone else leaves people to tags.</p></div>
+</div>
+</div>
+</section>
+<section class="band" id="sources">
+<div class="wrap">
+<h2>Sources</h2>
+<ul class="src">
+<li><a href="https://help.monarch.com/hc/en-us/articles/4409690120596-Organizing-Transactions-with-Tags">Monarch: organizing transactions with tags</a></li>
+<li><a href="https://help.monarch.com/hc/en-us/articles/360048883771-Creating-Custom-Categories-and-Groups">Monarch: custom categories and groups</a></li>
+<li><a href="https://help.monarch.com/hc/en-us/articles/360048393372">Monarch: creating transaction rules</a></li>
+<li><a href="https://www.monarch.com/review-on-the-go-and-smart-split">Monarch: Smart Split</a></li>
+<li><a href="https://help.monarch.com/hc/en-us/articles/20926382202004-Monarch-for-Couples">Monarch for couples and households (owners)</a></li>
+<li><a href="https://support.ynab.com/en_us/getting-started-categories-in-ynab-rkWG3rp6x.md">YNAB: categories</a></li>
+<li><a href="https://support.ynab.com/en_us/split-transactions-a-guide-SJLEKwY0q.md">YNAB: split transactions</a></li>
+<li><a href="https://support.ynab.com/en_us/flags-a-guide-Skh8Xb4kj.md">YNAB: flags</a></li>
+<li><a href="https://help.copilot.money/en/articles/9554367-tags-vs-categories">Copilot: tags vs. categories</a></li>
+<li><a href="https://help.copilot.money/en/articles/3767655-groups-of-categories">Copilot: groups of categories</a></li>
+<li><a href="https://help.copilot.money/en/articles/5325255-splitting-transactions">Copilot: splitting transactions</a></li>
+<li><a href="https://help.copilot.money/en/articles/13978302-bank-category-rules">Copilot: bank category rules</a></li>
+<li><a href="https://lunchmoney.app/features/categories-tags">Lunch Money: categories and tags</a></li>
+<li><a href="https://support.lunchmoney.app/setup/categories/category-groups">Lunch Money: category groups</a></li>
+<li><a href="https://support.lunchmoney.app/setup/rules">Lunch Money: rules</a></li>
+<li><a href="https://support.lunchmoney.app/setup/tags/analyzing-tags">Lunch Money: analyzing tags</a></li>
+<li><a href="https://info.quicken.com/sim/categories-vs-tags-what-s-the-difference">Quicken Simplifi: categories vs. tags</a></li>
+<li><a href="https://support.simplifi.quicken.com/en/articles/4378958-managing-categories-and-subcategories">Quicken Simplifi: categories and subcategories</a></li>
+<li><a href="https://info.quicken.com/win/how-do-i-create-a-new-category-or-subcategory">Quicken Classic: categories and subcategories</a></li>
+<li><a href="https://cap.unl.edu/news/quicken-tags-your-farm-or-ranch">University of Nebraska: Quicken tags</a></li>
+<li><a href="https://oreilly.com/library/view/quicken-2009-the/9780596522483/ch04.html">Quicken 2009, The Missing Manual: categories and tags</a></li>
+<li><a href="https://help.mint.com/Accounts-and-Transactions/888960541/How-do-I-add-a-transaction-subcategory.htm">Mint: subcategories</a></li>
+<li><a href="https://mobills.zendesk.com/hc/en-us/articles/360052433453-What-are-tags-and-how-do-you-use-it">Mobills: tags</a></li>
+<li><a href="https://mobills.zendesk.com/hc/en-us/articles/360051312013-How-to-create-subcategories">Mobills: subcategories</a></li>
+<li><a href="https://actualbudget.org/docs/budgeting/categories/">Actual Budget: categories</a></li>
+<li><a href="https://actualbudget.org/docs/budgeting/rules/">Actual Budget: rules</a></li>
+<li><a href="https://actualbudget.org/blog/release-26.11.0">Actual Budget 26.11.0 release notes</a></li>
+<li><a href="https://docs.firefly-iii.org/explanation/data-classification/what-to-use/">Firefly III: budgets, categories and tags</a></li>
+<li><a href="https://docs.firefly-iii.org/references/firefly-iii/rule-actions/">Firefly III: rule actions</a></li>
+<li><a href="https://beancount.github.io/docs/beancount_language_syntax/">Beancount language syntax</a></li>
+<li><a href="https://www.inflowinventory.com/blog/xero-tracking-categories/">Xero tracking categories (inFlow)</a></li>
+<li><a href="https://www.banktivity.com/content/help/v9/reports/tag.php">Banktivity: Tag Spending report</a></li>
+<li><a href="https://mail.kde.org/pipermail/kmymoney/2022-November/004018.html">KMyMoney mailing list: tags in reports</a></li>
+</ul>
+</div>
+</section>
+<script>
+{
+const depth=[
+["Firefly III",1,"categories, no sublevels"],
+["Monarch",2,"group › category"],
+["YNAB",2,"category group › category"],
+["Copilot",2,"group › category"],
+["Lunch Money",2,"category group › category"],
+["Actual Budget",2,"group › category"],
+["Mobills",2,"category › subcategory"],
+["Mint (closed 2024)",2,"main category › subcategory"],
+["Quicken Simplifi",3,"category and two sublevels"],
+["Your Default view",3,"Home › Condo › Mother","you"],
+["Quicken Classic",16,"up to 16 levels (Windows)"],
+["Beancount",0,"any depth"]
+];
+const blocks=n=>n>0?Array.from({length:n},()=>'<span class="blk"></span>').join(''):Array.from({length:6},(_,i)=>'<span class="blk'+(i>2?' fade':'')+'"></span>').join('')+'<span class="dnote">…</span>';
+document.getElementById('depthChart').innerHTML=depth.map(d=>'<div class="drow'+(d[3]?' '+d[3]:'')+'"><div class="dname">'+d[0]+'</div><div class="dbar">'+blocks(d[1])+'<span class="dnote">'+d[2]+'</span></div></div>').join('');
+const rows=[
+["Monarch","One","2","Many","Yes, also by rule (Smart Split)","Set category, add tags, rename, hide, split, set owner","Owner: Shared or a member"],
+["YNAB","One","2","One color flag, nameable","Yes","Suggests a category from the payee's history","—"],
+["Copilot","One","2","Many","Yes, by category or over 3, 6 or 12 months","Name rules and bank-category rules","Tags"],
+["Lunch Money","At most one","2","Many","Yes, also by rule","Set category, add tags (adds only), rename, split","Tags"],
+["Quicken Simplifi","One","3","Many","Yes","Transaction rules","Tags"],
+["Quicken Classic","One per split","Up to 16","Many","Yes, also by tag","—","Tags"],
+["Mint (closed 2024)","One","2","Many","Yes","—","—"],
+["Mobills","One","2","Many","—","—","Tags"],
+["Actual Budget","One","2","#tags in notes; tag reports since 26.11","Yes","Set category, payee, notes; some created for you","—"],
+["Firefly III","One","1","Many","Yes","Set or clear category, add or remove tags","—"],
+["Beancount, GnuCash","One account per posting","Any","Tags, to filter","Yes (postings)","—","—"],
+["Xero","One account per line","Chart of accounts","Up to 2 tracking categories, one option each","Yes (lines)","—","Tracking categories"]
+];
+document.querySelector('#cmp tbody').innerHTML=rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===1?' class="hl"':'')+'>'+c+'</td>').join('')+'</tr>').join('');
+}
+</script>
+</body>
+</html>

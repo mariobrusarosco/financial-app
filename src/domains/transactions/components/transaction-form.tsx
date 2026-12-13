@@ -21,9 +21,11 @@ import {
   SelectValue,
 } from '@/domains/ui-system/components/select';
 import { TransactionDatePicker } from '@/domains/transactions/components/transaction-date-picker';
-import { TagSelector } from '@/domains/tags/components/tag-selector';
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
 import { VendorSelector } from '@/domains/vendors/components/vendor-selector';
+import { CategoryPicker } from '@/domains/categories/components/category-picker';
+import { PersonPicker } from '@/domains/categories/components/person-picker';
+import { useClassification } from '@/domains/categories/hooks';
+import { categoryFits, takesClassification } from '@/domains/categories/utils/tree';
 import { Input } from '@/domains/ui-system/components/input';
 import { Skeleton } from '@/domains/ui-system/components/skeleton';
 import { Calculator as CalculatorIcon, ChevronDown, CreditCard, Landmark } from 'lucide-react';
@@ -56,11 +58,12 @@ const transactionSchema = z
     date: z.string().min(1, 'Date is required'),
     competence_month: z.string().optional(),
     movement_type: z.enum(['expense', 'income', 'investment', 'transfer'] as const),
-    tag_ids: z.array(z.string()).max(20, 'A transaction can have at most 20 tags'),
     account_id: z.string().optional(),
     credit_card_id: z.string().optional(),
     vendor_id: z.string().optional(),
     subscription_id: z.string().optional(),
+    category_id: z.string().optional(),
+    person_id: z.string().optional(),
     is_paid: z.boolean(),
     ignored: z.boolean(),
   })
@@ -77,7 +80,6 @@ interface TransactionFormProps {
   initialValues?: Partial<I_TransactionPayload> & {
     id?: string;
     subscription_id?: string;
-    tags?: I_Tag[];
   };
   onSubmit: (values: I_CreateTransactionForm) => void;
   isEditMode?: boolean;
@@ -133,11 +135,12 @@ export const TransactionForm = ({
       date: initialValues?.date || format(new Date(), 'yyyy-MM-dd'),
       competence_month: initialValues?.competence_month?.slice(0, 7) || '',
       movement_type: initialValues?.movement_type || 'expense',
-      tag_ids: initialValues?.tag_ids ?? [],
       account_id: paymentMethodDefaults.account_id,
       credit_card_id: paymentMethodDefaults.credit_card_id,
       vendor_id: initialValues?.vendor_id || '',
       subscription_id: initialValues?.subscription_id || '',
+      category_id: initialValues?.category_id || '',
+      person_id: initialValues?.person_id || '',
       is_paid: initialValues?.is_paid ?? true,
       ignored: initialValues?.ignored ?? false,
     },
@@ -154,10 +157,12 @@ export const TransactionForm = ({
         date: value.date,
         competence_month: value.competence_month ? `${value.competence_month}-01` : undefined,
         movement_type: value.movement_type,
-        tag_ids: value.tag_ids,
         account_id: paymentMethod.account_id,
         credit_card_id: paymentMethod.credit_card_id,
         vendor_id: value.vendor_id || undefined,
+        // Only expenses and income carry a category and a person
+        category_id: takesClassification(value.movement_type) ? value.category_id || null : null,
+        person_id: takesClassification(value.movement_type) ? value.person_id || null : null,
         is_paid: value.is_paid,
         ignored: value.ignored,
       };
@@ -272,10 +277,8 @@ export const TransactionForm = ({
         <div className="text-xs font-semibold text-muted-foreground/80 tracking-wider uppercase">
           CLASSIFICATION
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <MovementTypeField form={form} />
-          <TagField form={form} historicalTags={initialValues?.tags} />
-        </div>
+        <MovementTypeField form={form} />
+        <ClassificationFields form={form} isEditMode={isEditMode} />
       </div>
 
       <div className="border-b border-border/70" />
@@ -541,28 +544,60 @@ const MovementTypeField = ({ form }: { form: TransactionFormApi }) => (
   </form.Field>
 );
 
-const TagField = ({
+/** Category and person, for expenses and income. A category that stops fitting the type is cleared. */
+const ClassificationFields = ({
   form,
-  historicalTags,
+  isEditMode,
 }: {
   form: TransactionFormApi;
-  historicalTags?: I_Tag[];
-}) => (
-  <form.Field name="tag_ids">
-    {(field: any) => (
-      <div className="min-w-[15rem] flex-1 space-y-1.5">
-        <Label className="block text-xs font-normal text-muted-foreground">Tags</Label>
-        <TagSelector
-          value={Array.isArray(field.state.value) ? field.state.value : []}
-          onValueChange={field.handleChange}
-          historicalTags={historicalTags}
-          placeholder="Select tags…"
-          className="rounded-xl border-input"
-        />
-      </div>
-    )}
-  </form.Field>
-);
+  isEditMode: boolean;
+}) => {
+  const movementType = useStore(
+    form.store,
+    (state: any) => state.values.movement_type
+  ) as I_TransactionPayload['movement_type'];
+  const categoryId = useStore(form.store, (state: any) => state.values.category_id) as string;
+  const { data } = useClassification();
+
+  useEffect(() => {
+    const category = data?.categories.find(item => item.id === categoryId);
+    if (category && !categoryFits(category.kind, movementType)) {
+      form.setFieldValue('category_id', '');
+    }
+  }, [categoryId, data, form, movementType]);
+
+  if (!takesClassification(movementType)) return null;
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <form.Field name="category_id">
+        {(field: any) => (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-normal text-muted-foreground">Category</Label>
+            <CategoryPicker
+              value={String(field.state.value || '')}
+              onChange={field.handleChange}
+              movementType={movementType}
+              size={isEditMode ? 'sm' : 'default'}
+            />
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="person_id">
+        {(field: any) => (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-normal text-muted-foreground">For</Label>
+            <PersonPicker
+              value={String(field.state.value || '')}
+              onChange={field.handleChange}
+              size={isEditMode ? 'sm' : 'default'}
+            />
+          </div>
+        )}
+      </form.Field>
+    </div>
+  );
+};
 
 /* Destination Subcomponents */
 

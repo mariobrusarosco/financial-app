@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
+import type { T_AccountType } from '@/domains/accounts/types/types-and-interfaces';
 
 export const useGlobalUIState = () => {
   const navigate = useNavigate();
@@ -8,8 +9,15 @@ export const useGlobalUIState = () => {
   };
 
   // Simple convenience methods - no complex state objects
-  const openAccountCreate = () => {
-    void navigate({ search: { drawer: 'account-create' } as never });
+  // Keeps the current search (e.g. the reporting period); accountType presets the form's type
+  const openAccountCreate = (accountType?: T_AccountType) => {
+    void navigate({
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        drawer: 'account-create',
+        ...(accountType ? { accountType } : {}),
+      })) as never,
+    });
   };
   const openBrokerCreate = () => {
     void navigate({ search: { drawer: 'broker-create' } as never });
@@ -30,13 +38,6 @@ export const useGlobalUIState = () => {
       })) as never,
     });
   };
-  const openInvestmentCreate = () => {
-    void navigate({ search: { drawer: 'investment-create' } as never });
-  };
-  const openInvestmentDataCreate = () => {
-    void navigate({ search: { drawer: 'investment-data-create' } as never });
-  };
-
   return {
     closeUI,
     openAccountCreate,
@@ -44,7 +45,5 @@ export const useGlobalUIState = () => {
     openTransactionCreate,
     openCreditCardCreate,
     openCreditCardEdit,
-    openInvestmentCreate,
-    openInvestmentDataCreate,
   };
 };

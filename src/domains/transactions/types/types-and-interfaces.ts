@@ -1,5 +1,3 @@
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
-
 export type T_TransactionType = 'expense' | 'income' | 'investment' | 'transfer';
 
 // Single transaction payload (data going TO backend)
@@ -14,10 +12,12 @@ export interface I_TransactionPayload {
   credit_card_id?: string;
   broker_id?: string;
   vendor_id?: string;
+  // null clears it: no category is "Uncategorized", no person is "Me"
+  category_id?: string | null;
+  person_id?: string | null;
   is_paid: boolean;
   ignored: boolean;
   movement_type: T_TransactionType;
-  tag_ids?: string[];
 }
 
 // Legacy alias for backward compatibility - will be removed
@@ -43,7 +43,10 @@ export interface I_BulkTransactionRequest {
   amount: number;
   description: string;
   movement_type: T_TransactionType;
-  tag_ids?: string[];
+  vendor_id?: string | null;
+  // null: uncategorized / no person (Me)
+  category_id?: string | null;
+  person_id?: string | null;
 }
 
 export interface I_BulkTransactionRequestPayload {
@@ -67,13 +70,14 @@ export interface I_BulkTransactionResponse {
 }
 
 export type T_BulkTransactionChanges =
-  | { tag_ids: string[] }
   | { amount: number }
   | { date: string }
   | { description: string }
   | { movement_type: T_TransactionType }
   | { is_paid: boolean }
-  | { ignored: boolean };
+  | { ignored: boolean }
+  | { category_id: string | null }
+  | { person_id: string | null };
 
 export interface I_BulkUpdateTransactionsRequest {
   transaction_ids: string[];
@@ -89,6 +93,8 @@ export interface I_TransactionResponse {
   credit_card_id?: string;
   credit_card_name?: string | null;
   vendor_id?: string;
+  category_id?: string | null;
+  person_id?: string | null;
   is_deleted: boolean;
   is_paid: boolean;
   ignored: boolean;
@@ -99,8 +105,6 @@ export interface I_TransactionResponse {
   amount: string;
   description: string;
   movement_type: T_TransactionType;
-  tag_ids: string[];
-  tags: I_Tag[];
   subscription?: {
     // New
     name: string;
@@ -116,9 +120,8 @@ export interface I_AccountTransactionsParams {
   date_to?: string;
   amount_min?: number;
   amount_max?: number;
-  tag_ids?: string[];
-  tag_match?: 'all' | 'any';
-  exclude_tag_ids?: string[];
+  // GET /accounts/:id/transactions only. The account's id stands for its own rows; card ids for theirs
+  source_ids?: string[];
   description_contains?: string;
   movement_type?: T_TransactionType;
   is_paid?: boolean;
@@ -127,7 +130,14 @@ export interface I_AccountTransactionsParams {
   sort_by?: 'date' | 'amount' | 'created_at';
   sort_order?: 'asc' | 'desc';
   include_credit_cards?: boolean;
+  // competence: card rows match the range by invoice month, as the account Overview counts them
+  card_date_basis?: 'transaction' | 'competence';
   subscription_id?: string;
+  category_ids?: string[];
+  // true: transactions with no category (with category_ids: those too)
+  uncategorized?: boolean;
+  // Me also matches transactions with no person
+  person_ids?: string[];
 }
 
 // Collection transactions response (data coming FROM backend)

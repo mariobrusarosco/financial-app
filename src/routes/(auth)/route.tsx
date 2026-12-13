@@ -14,8 +14,6 @@ const authSearchSchema = z.object({
       'transaction-edit',
       'credit-card-create',
       'credit-card-edit',
-      'investment-create',
-      'investment-data-create',
       'vendor-create',
       'vendor-edit',
       'subscription-create',
@@ -25,6 +23,8 @@ const authSearchSchema = z.object({
       'installment-link-payment',
     ])
     .optional(),
+  // Presets the type in the account-create drawer (e.g. investment from the Investments screen)
+  accountType: z.enum(['cash', 'savings', 'credit', 'investment']).optional(),
   transactionId: z.string().optional(),
   vendorId: z.string().optional(),
   creditCardId: z.string().optional(),

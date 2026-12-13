@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react';
+import { useMemo, useState } from 'react';
+import { useImportReview } from '@/domains/transactions/hooks/use-import-review';
 import type { I_TransactionResponse } from '@/domains/transactions/types/types-and-interfaces';
 import { I_ParsedAccountStatement } from '@/domains/accounts/api';
 import type { I_Account } from '@/domains/accounts/types/types-and-interfaces';
@@ -6,9 +7,12 @@ import type { I_Account } from '@/domains/accounts/types/types-and-interfaces';
 export const useEditableTransactions = ({
   statement,
   account,
+  savedRows,
 }: {
   statement: I_ParsedAccountStatement | undefined;
   account: I_Account | undefined;
+  // Statement rows already saved (1-based)
+  savedRows?: number[];
 }) => {
   const [editableTransactions, setEditableTransactions] = useState<I_TransactionResponse[]>(
     statement?.raw_statement.transactions?.map((transaction, index) => ({
@@ -27,17 +31,24 @@ export const useEditableTransactions = ({
       updated_at: new Date().toISOString(),
     })) || []
   );
-  const [selectedTransactions, setSelectedTransactions] = useState(new Set<string>());
-  const [ignoredTransactions, setIgnoredTransactions] = useState(new Set<string>());
   const [transactionInEditMode, setTransactionInEditMode] = useState<I_TransactionResponse | null>(
     null
   );
+  // A draft's id is its index, so row n is draft n - 1
+  const alreadySavedIds = useMemo(() => (savedRows ?? []).map(row => String(row - 1)), [savedRows]);
+  const review = useImportReview(editableTransactions, alreadySavedIds);
+  const reviewableTransactions = useMemo(() => {
+    const saved = new Set(alreadySavedIds);
+    return editableTransactions.filter(transaction => !saved.has(transaction.id));
+  }, [editableTransactions, alreadySavedIds]);
 
   const triggerEditMode = (transaction: I_TransactionResponse) => {
     setTransactionInEditMode(transaction);
   };
 
-  const updateTransactionInEditionMode = (updates: Partial<I_TransactionResponse> & { id: string }) => {
+  const updateTransactionInEditionMode = (
+    updates: Partial<I_TransactionResponse> & { id: string }
+  ) => {
     setEditableTransactions(transactions => {
       return transactions.map(transaction =>
         transaction.id === updates.id ? { ...transaction, ...updates } : transaction
@@ -46,49 +57,18 @@ export const useEditableTransactions = ({
     setTransactionInEditMode(null);
   };
 
-  const ignoreTransaction = useCallback((id: string) => {
-    setIgnoredTransactions(prev => {
-      const newSet = new Set(prev);
-      newSet.add(id);
-      return newSet;
-    });
-  }, []);
-
-  const toogleTransaction = useCallback((id: string) => {
-    setTransactionInEditMode(null);
-    setSelectedTransactions(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
-  }, []);
-
-  const resetRefinement = useCallback(() => {
-    setIgnoredTransactions(new Set());
-    setSelectedTransactions(new Set());
-  }, []);
-
   // Derivated states
-  const inSelectionMode = selectedTransactions.size > 0;
   const inEditionMode = transactionInEditMode !== null;
 
   return {
-    ignoredTransactions,
-    toogleTransaction,
+    review,
     editableTransactions,
-    selectedTransactions,
-    setSelectedTransactions,
+    // Rows not saved before this review opened: the ones to suggest for
+    reviewableTransactions,
     updateTransactionInEditionMode,
     transactionInEditMode,
     setTransactionInEditMode,
-    ignoreTransaction,
-    resetRefinement,
     triggerEditMode,
-    inSelectionMode,
     inEditionMode,
   };
 };

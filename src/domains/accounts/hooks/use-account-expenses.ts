@@ -16,7 +16,8 @@ interface I_AccountExpensesPages {
   dateTo: string;
 }
 
-// Every expense of the account in the range, credit card purchases included.
+// Every expense of the account in the range, credit card purchases included in their
+// invoice month (competência), so the total matches the Overview's Expenses.
 // The API doesn't sum expenses by day yet, so this loads every page and the charts add them up.
 export const useAccountExpenses = (accountId: string, dateFrom = '', dateTo = '') => {
   const params: I_AccountTransactionsParams = {
@@ -24,6 +25,7 @@ export const useAccountExpenses = (accountId: string, dateFrom = '', dateTo = ''
     date_from: dateFrom,
     date_to: dateTo,
     include_credit_cards: true,
+    card_date_basis: 'competence',
   };
 
   const expensesQuery = useQuery({

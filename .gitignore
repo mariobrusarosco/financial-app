@@ -38,3 +38,6 @@ package-lock.json
 .aider*
 .claude/logs/*
 
+
+# Demo videos (scripts/demo-video): screenshots, frames and MP4s
+/scripts/demo-video/out/

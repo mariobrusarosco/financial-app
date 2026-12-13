@@ -1,4 +1,3 @@
-import type { I_Tag } from '@/domains/tags/types/types-and-interfaces';
 import type { I_Vendor } from '@/domains/vendors/types/types-and-interfaces';
 
 export type T_InstallmentPlanStatus = 'active' | 'finished' | 'cancelled';
@@ -28,9 +27,8 @@ export interface I_InstallmentPlan {
   updated_at: string;
   credit_card_id: string | null;
   vendor_id: string | null;
-  // Expanded by the API alongside vendor_id / tag_ids
+  // Expanded by the API alongside vendor_id
   vendor?: I_Vendor | null;
-  tags?: I_Tag[];
   installments: I_Installment[];
 }
 

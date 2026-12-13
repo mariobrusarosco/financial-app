@@ -19,7 +19,8 @@ export const AccountStatementsUpload = ({ accountId }: AccountStatementsUploadPr
     <div className="flex-1" data-ui="account-statements-upload">
       <div className="space-y-4">
         <UploadProcess accountId={accountId} />
-        {statement && <TransactionsRefinementProcess statement={statement} />}
+        {/* A different statement starts a fresh review */}
+        {statement && <TransactionsRefinementProcess key={statement.id} statement={statement} />}
       </div>
     </div>
   );

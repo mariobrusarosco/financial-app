@@ -3,6 +3,7 @@ import type {
   I_Vendor,
   I_CreateVendorRequest,
   I_UpdateVendorRequest,
+  I_VendorAliasResponse,
   I_VendorResponse,
   I_VendorsParams,
   I_VendorsResponse,
@@ -32,5 +33,14 @@ export const vendorsApi = {
 
   deleteVendor: async (id: string) => {
     await apiClient.delete(`/vendors/${id}`);
+  },
+
+  getVendorAliases: async (id: string) => {
+    const response = await apiClient.get<I_VendorAliasResponse[]>(`/vendors/${id}/aliases`);
+    return response.data;
+  },
+
+  deleteVendorAlias: async (id: string, aliasId: string) => {
+    await apiClient.delete(`/vendors/${id}/aliases/${aliasId}`);
   },
 };

@@ -2,7 +2,6 @@ import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { useAccounts } from '@/domains/accounts/hooks/use-accounts';
 import type { I_Account } from '@/domains/accounts/types/types-and-interfaces';
 import { useAuth } from '@/domains/auth/hooks/use-auth';
-import { useCashflow } from '@/domains/cashflow/hooks/use-cashflow';
 import { useCreditCards } from '@/domains/credit-cards/hooks/use-credit-cards';
 import { useUpcomingInstallments } from '@/domains/dashboard/hooks/use-upcoming-installments';
 import { useUpcomingSubscriptions } from '@/domains/dashboard/hooks/use-upcoming-subscriptions';
@@ -64,7 +63,6 @@ export const useDashboard = () => {
   const creditCardsQuery = useCreditCards(undefined);
   const recentTransactionsQuery = useRecentTransactions(8);
   const vendorsQuery = useVendors({ page: 1, per_page: 5, sort_by: 'name', sort_order: 'asc' });
-  const cashflowQuery = useCashflow();
   const upcomingSubscriptions = useUpcomingSubscriptions();
   const upcomingInstallments = useUpcomingInstallments();
   const globalActions = useGlobalUIState();
@@ -80,7 +78,6 @@ export const useDashboard = () => {
       creditCards: creditCardsQuery.data?.data ?? [],
       transactionGroups: groupTransactionsByDate(transactions),
       vendors: vendorsQuery.data?.data ?? [],
-      cashflow: cashflowQuery.data,
       subscriptions: upcomingSubscriptions.data.subscriptions,
       installments: upcomingInstallments.data.installments,
     },
@@ -91,8 +88,6 @@ export const useDashboard = () => {
       isTransactionsLoading: recentTransactionsQuery.isLoading,
       isTransactionsError: recentTransactionsQuery.isError,
       isVendorsLoading: vendorsQuery.isLoading,
-      isCashflowLoading: cashflowQuery.isLoading,
-      isCashflowError: Boolean(cashflowQuery.error),
       isSubscriptionsLoading: upcomingSubscriptions.states.isLoading,
       isSubscriptionsError: upcomingSubscriptions.states.isError,
       isInstallmentsLoading: upcomingInstallments.states.isLoading,
